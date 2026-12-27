@@ -178,8 +178,8 @@ export function openMachinePage(ctx) {
       : tool === 'move' ? [0, 1].map(i => K.axisField(i, { id: 'bed-f' + i, step: '0.1', title: 'mm, its middle on the plate' })).join('') + '<small>MM</small>' +
         K.flyButton('reset', 'Back where code places it') + K.flyButton('all', 'Arrange this bed', 'resetAll', 'Every part on this bed back where code places it')
       : tool === 'rotate' ? [0, 1, 2].map(i => K.axisField(i, { id: 'bed-f' + i, step: '1', title: 'degrees' })).join('') + '<small>DEG</small>' +
-        '<span class="fr"><small>ON</small><select id="bed-face" data-f="face" aria-label="The face it lies on">' + FACE_OPTS + '</select></span>' + K.flyButton('reset', 'Its angles back to code')
-      : '<span class="fr"><input id="bed-fs" data-f="s" type="number" step="1" min="10" max="1000" title="percent" aria-label="Its size in percent"><small>%</small></span>' +
+        '<span class="frow"><small>ON</small><select id="bed-face" data-f="face" aria-label="The face it lies on">' + FACE_OPTS + '</select></span>' + K.flyButton('reset', 'Its angles back to code')
+      : '<span class="frow"><input id="bed-fs" data-f="s" type="number" step="1" min="10" max="1000" title="percent" aria-label="Its size in percent"><small>%</small></span>' +
         [0, 1, 2].map(i => K.axisField(i, { id: 'bed-fm' + i, f: 'm' + i, step: '0.1', title: 'mm' })).join('') + '<small>MM</small>' + K.flyButton('reset', 'Its size back to 100 %');
     fly.innerHTML = h; fly.hidden = !h;
     const b = column.querySelector('[data-tool="' + tool + '"]');

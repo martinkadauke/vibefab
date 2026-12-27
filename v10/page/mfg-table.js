@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   const el = (t, x, c) => { const n = document.createElement(t); if (x != null) n.textContent = x; if (c) n.className = c; return n; };
-  const REGION = new Intl.DisplayNames(['en'], { type: 'region' });
+  const REGION = new Intl.DisplayNames(['de'], { type: 'region' });
   const GROUPS = [['section', 'Section'], ['method', 'Method'], ['region', 'Region']];
   const GROUP_KEY = 'folding-board-mfg-group';
   const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });

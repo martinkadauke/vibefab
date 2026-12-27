@@ -194,7 +194,10 @@ def concept_ready(pid):
     """the first CAD revision of a project waits for the concept step"""
     import project_concepts
     with P.database() as db:
-        return cad.rev(db, pid)[0] > 0 or project_concepts.latest(db, pid) is not None
+        if cad.rev(db, pid)[0] > 0 or project_concepts.latest(db, pid) is not None:
+            return True
+    import werkstatt_plan          # (the user has looked at a plan with its alternatives and tapped "Modell bauen": comparing them once more helps nobody)
+    return bool((werkstatt_plan._load(pid).get('versionen') or []))
 
 
 def after(pid, mid, turn, name, args, result):
@@ -306,18 +309,27 @@ def gate_prompt(gate, left):
             'in a few words on your reply\'s last line. Then write your reply, at most three short lines.')
 
 
+# the owner reads short German lines; the agent gets the checklist's details from gate_prompt, not from this reply
+GATE_DE = {'Concept step': 'Konzept', 'Questions and assumptions': 'Fragen', 'Drawings of made parts': 'Zeichnungen',
+           'Fabrication files (STEP, DXF, print beds)': 'Fertigungsdateien', 'Fabrication files': 'Fertigungsdateien', 'Assembly guide': 'Anleitung',
+           'Bill of materials': 'Stückliste', 'Requirements linked to evidence': 'Nachweise je Anforderung', 'Assembly and BOM review': 'Montage- und Stücklistenprüfung',
+           'Looked at the model': 'Modell angesehen', 'No job still running': 'nichts läuft mehr', 'Real curves': 'echte Rundungen',
+           'Reference objects stay phantoms': 'Referenzobjekte', "Only the owner's processes": 'nur deine Fertigungsarten', 'Built and inspected': 'gebaut und geprüft'}
+
+
 def compose(reply, gate, findings, wait):
-    """the reply as it goes out: the agent's words, then what is still open by the code's check and the independent review"""
-    import project_deliverables as D
+    """the reply as it goes out: the agent's words, then in one short line each what is still open by the code's check and the independent review"""
     out = [str(reply or '').strip()]
     if gate and not gate['ok']:
         met = sum(1 for x in gate['items'] if x['ok'])
-        out.append('DEFINITION OF DONE · %d of %d met on r%d. Still open:\n%s' % (met, len(gate['items']), gate['revision'], D.report(gate)))
+        names = [GATE_DE.get(x['label'], x['label']) for x in gate['items'] if not x['ok']]
+        out.append('%d von %d erledigt (Rev. %d). Offen: %s.' % (met, len(gate['items']), gate['revision'], ', '.join(names)))
     open_findings = [f for f in findings or [] if f.get('status') not in ('fixed', 'corrected', 'disputed')]
     if open_findings:
-        out.append('INDEPENDENT REVIEW · %d open:\n' % len(open_findings) + '\n'.join(
-            '- %s (%s): %s%s' % (f['id'], f['kind'], f['problem'], (' Fix: ' + f['fix']) if f.get('fix') else '') for f in open_findings))
+        out.append('Zweite Prüfung, %d offen:\n' % len(open_findings) + '\n'.join(
+            '- %s%s' % (f['problem'], (' → ' + f['fix']) if f.get('fix') else '') for f in open_findings))
     for w in wait or []:
-        out.append('WAITING FOR YOU · %d question%s until %s (Needs you, on the right). Unanswered ones then continue as ASSUMED values.' % (
-            len(w['items']), '' if len(w['items']) == 1 else 's', time.strftime('%H:%M', time.localtime(w['deadline']))))
+        n = len(w['items'])
+        out.append('%d %s an Dich bis %s. Ohne Antwort gilt die Annahme.' % (
+            n, 'Frage' if n == 1 else 'Fragen', time.strftime('%H:%M', time.localtime(w['deadline']))))
     return '\n\n'.join(x for x in out if x)

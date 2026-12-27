@@ -19,7 +19,7 @@
   var STACK = [], N = 0;
   function css() {                                                    // (a page that did not inline dialogs.css loads it once)
     try { if (getComputedStyle(document.documentElement).getPropertyValue('--bd-std').trim()) return; } catch (e) { return; }
-    if (document.querySelector('link[href$="/dialogs.css"]') || !/^https?:$/.test(location.protocol)) return;
+    if (document.querySelector('link[href*="/dialogs.css"]') || !/^https?:$/.test(location.protocol)) return;
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/project-assets/dialogs.css'; document.head.append(l);
   }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }

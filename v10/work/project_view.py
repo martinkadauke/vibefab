@@ -138,12 +138,14 @@ def document(db, pid, wanted, pose):
         for part in model['parts']:
             part['body'] = groups[part['id']]
         kin = sequence
-    revisions = [{k: row[k] for k in ('id', 'message')} for row in reversed(head)]
+    revisions = [{k: row[k] for k in ('id', 'message', 'actor', 'created')} for row in reversed(head)]
     up_axis=model_up_axis(pid,doc,folder)
     from cut_stock import group_cuts, group_sheets
     from wiring_guide import summary as wiring_summary
     wiring=wiring_summary(folder/'wiring')
     if wiring:project['wiring']=wiring          # (9 Dec) this revision's wiring solve: its wires to cut and its files
+    import werkstatt_teil
+    project['einfach']=werkstatt_teil.ist(pid)          # (one printed part. Its page has no plan)
     project.update(linearStock=group_cuts(doc['parts']),sheetStock=group_sheets(doc['parts']),navigation=cad.navigation(db,pid,head[0]['id'] if head else 0),upAxis=up_axis,revision=revision, head=head[0]['id'] if head else 0, history=revisions, pose=pose, poses=info['poses'], adjustments=info['adjustments'],
                    drafter=info['drafter'], working=bool(doc.get('working')))
     review = dict(confirm=[], design=f'r{revision}', status=dict(ok=False, open=[], plain=True), loads={}, evidence={},

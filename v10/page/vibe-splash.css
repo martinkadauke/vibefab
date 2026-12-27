@@ -1,0 +1,4 @@
+/* vibe-splash.css: the app's own start picture, the same blue, sign and lettering as Android's (icon-splash-1024.png) */
+@font-face{font-family:Gabarito;font-weight:800;src:url('/project-assets/Gabarito-800.ttf') format('truetype');font-display:block}
+#vs-start{position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:20px;background:#2f6de0;color:#fff;transition:opacity .4s}#vs-start[hidden]{display:none}#vs-start.weg{opacity:0;pointer-events:none}
+#vs-start svg{width:132px;height:auto}#vs-start b{font:800 46px/1 Gabarito,system-ui,sans-serif !important}

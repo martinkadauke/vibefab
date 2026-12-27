@@ -18,7 +18,16 @@
     });
     return s;
   }
+  function wege(c) {          // the ways it compared, as a short list
+    var box = el('div', 'tp-concept');
+    (c.concepts || []).forEach(function (x) {
+      var z = el('p', 'tp-weg' + (x.id === c.chosen ? ' an' : '')); z.append(el('b', '', x.name), el('small', '', [String(x.cost || '').replace(/^EUR (\d+)\.?(\d*)$/, function (m, a) { return a + ' €'; }), x.parts ? x.parts + (x.parts === 1 ? ' Teil' : ' Teile') : '', x.id === c.chosen ? 'gewählt' : ''].filter(Boolean).join(' · ')));
+      box.append(z);
+    });
+    if (c.why) box.append(el('p', 'tp-why', c.why)); return box;
+  }
   function conceptCard(c) {
+    if (DE) return wege(c);
     var box = el('div', 'tp-concept'), t = el('table', 'tp-tb'), head = t.createTHead().insertRow();
     box.append(el('p', 'tp-k', 'CONCEPTS · ' + (c.problem || '')));
     ['', 'PARTS', 'COST', 'TOOLS', 'RISK', 'SAFETY'].forEach(function (h) { head.append(el('th', '', h)); });
@@ -32,23 +41,28 @@
     box.append(t, el('p', 'tp-why', (c.question ? 'Your choice is asked (Needs you). ' : 'Chosen: ') + (c.why || '')));
     return box;
   }
+  function einfach() { return !!((window.BOARD || {}).project || {}).einfach; }
   function block(row) {
     var p = row.progress; if (!p) return null;
     var live = row.state === 'pending' && !p.ended, id = String(row.id);
+    if (einfach()) return live ? el('p', 'tp-status tp-kurz', p.status || 'Fängt an') : null;          // one printed part takes half a minute, so there are no phases to look at. What came of it says the answer
     var box = el('details', 'tp' + (live ? ' live' : '')); box.dataset.mid = id;
     box.open = OPEN[id] != null ? OPEN[id] : live;
     box.addEventListener('toggle', function () { OPEN[id] = box.open; });
     var sum = el('summary'), line = [];
-    if (live) line.push(phaseName(p.phase) + ' · ' + dur(p.elapsed));
+    if (DE) {
+      var r = p.revisions || []; line.push(live ? (TUT[p.phase] || 'Arbeitet') + ' · ' + dur(p.elapsed) : dur((p.ended || p.updated) - p.started));
+      if (r.length) line.push('Stand ' + r[r.length - 1].revision); if (p.questions) line.push(p.questions.count + (p.questions.count === 1 ? ' Frage' : ' Fragen')); if (p.gate && !p.gate.ok) line.push((p.gate.failing || []).length + ' offen');
+    } else if (live) line.push(phaseName(p.phase) + ' · ' + dur(p.elapsed));
     else line.push(dur((p.ended || p.updated) - p.started));
-    if ((p.revisions || []).length) line.push(p.revisions.length + ' revision' + (p.revisions.length === 1 ? '' : 's') + ' r' + p.revisions[0].revision + (p.revisions.length > 1 ? '–r' + p.revisions[p.revisions.length - 1].revision : ''));
-    if (p.questions) line.push(p.questions.count + ' question' + (p.questions.count === 1 ? '' : 's') + ' asked');
-    if (p.concept) line.push('concept: ' + p.concept.chosen);
-    if (p.gate) line.push(p.gate.ok ? 'done ✓' : 'open: ' + (p.gate.failing || []).length);
-    if (p.review) line.push('review: ' + p.review.findings + (p.review.open != null ? ' (' + p.review.open + ' open)' : ''));
+    if (!DE && (p.revisions || []).length) line.push(p.revisions.length + ' revision' + (p.revisions.length === 1 ? '' : 's') + ' r' + p.revisions[0].revision + (p.revisions.length > 1 ? '–r' + p.revisions[p.revisions.length - 1].revision : ''));
+    if (!DE && p.questions) line.push(p.questions.count + ' question' + (p.questions.count === 1 ? '' : 's') + ' asked');
+    if (!DE && p.concept) line.push('concept: ' + p.concept.chosen);
+    if (!DE && p.gate) line.push(p.gate.ok ? 'done ✓' : 'open: ' + (p.gate.failing || []).length);
+    if (!DE && p.review) line.push('review: ' + p.review.findings + (p.review.open != null ? ' (' + p.review.open + ' open)' : ''));
     sum.append(strip(p, live), el('span', 'tp-line', line.join(' · ')));
-    if (!live && p.state === 'error') sum.append(el('span', 'tp-bad', 'failed'));          // (12 Dec: red only for a turn that really failed)
-    else if (!live && p.state === 'stopped') sum.append(el('span', 'tp-line', 'stopped by you'));          // (the owner's STOP: no failure)
+    if (!live && p.state === 'error') sum.append(el('span', 'tp-bad', DE ? 'abgebrochen' : 'failed'));          // (12 Dec: red only for a turn that really failed)
+    else if (!live && p.state === 'stopped') sum.append(el('span', 'tp-line', DE ? 'angehalten' : 'stopped by you'));          // (the owner's STOP: no failure)
     box.append(sum);
     if (live && p.eta) box.append(el('p', 'tp-eta', eta(p)));          // (13 Dec: by what time the agent expects to be done: its own estimate, project_turn.py eta)
     if (live && p.status) box.append(el('p', 'tp-status', p.status));
@@ -64,7 +78,7 @@
       var rv = el('div', 'tp-rev'); rv.append(el('p', 'tp-k', 'REVISIONS THIS TURN · ' + p.revisions.length));
       p.revisions.forEach(function (r) {
         var a = el('a', '', 'r' + r.revision); a.href = '?rev=' + r.revision; a.title = 'Open this revision';
-        var li = el('p', 'tp-r'); li.append(a, el('span', '', r.message + (r.parts && r.parts.length ? ' · ' + r.parts.length + ' component' + (r.parts.length === 1 ? '' : 's') : '')));
+        var li = el('p', 'tp-r'); li.append(a, el('span', '', r.message + (r.parts && r.parts.length ? ' · ' + r.parts.length + (r.parts.length === 1 ? ' Teil' : ' Teile') : '')));
         rv.append(li);
       });
       box.append(rv);
@@ -83,9 +97,13 @@
     }
     return box;
   }
-  function eta(p) { return (p.eta.what || 'Done') + ' by ' + hhmm(p.eta.t); }
+  // what the agent does right now, in the owner's language and without the words of the trade
+  var DE = !!document.querySelector('script[src*="/de.js"]'), TUT = { starting: 'Liest sich ein', asking: 'Klärt Fragen', researching: 'Liest nach', concept: 'Vergleicht Wege', CAD: 'Zeichnet die Teile', checks: 'Prüft das Modell', review: 'Schaut nochmal drüber' };
+  function eta(p) { return DE ? 'bis etwa ' + hhmm(p.eta.t) : (p.eta.what || 'Done') + ' by ' + hhmm(p.eta.t); }
   function label(row, provider) {
+    if (einfach() && row.progress && row.progress.status) return row.progress.status;
     var p = row.progress || {};
+    if (DE) return [TUT[p.phase] || 'Arbeitet', p.elapsed != null && p.elapsed >= 60 ? dur(p.elapsed) : '', p.eta && p.eta.t * 1000 > Date.now() ? 'bis ' + hhmm(p.eta.t) : ''].filter(Boolean).join(' · ');
     return (provider || 'Agent') + ' · ' + phaseName(p.phase === 'starting' ? 'starting' : p.phase) + (p.elapsed != null ? ' · ' + dur(p.elapsed) : '') + (p.eta ? ' · ' + eta(p) : '');
   }
   window.TurnProgress = { block: block, label: label, eta: function (p) { return p && p.eta ? eta(p) : ''; } };

@@ -84,5 +84,13 @@ button.np-shutter:active i{transform:scale(.92)}
 .np-progress{display:block;width:100%;max-width:900px;height:3px;margin:8px auto 0;accent-color:var(--ink)}
 .np-status{max-width:900px;margin:6px auto 0;color:var(--muted);font-size:11px;overflow-wrap:anywhere}.np-status:empty{display:none}
 .np.busy :is(.np-row,.np-files,.np-back){opacity:.55;pointer-events:none}
+/* the field is always there; 🎤 speaks; a file dropped anywhere on the page joins */
+.np.vibe .np-compose{display:block}
+.np-mic{border-color:transparent;background:transparent;font-size:19px;line-height:1;cursor:pointer}.np-mic:hover{background:var(--soft);border-color:var(--line)}
+.np-mic.rec{background:#f2555b;border-color:#f2555b;animation:np-blink 1s steps(2) infinite}
+.np-mic:disabled{opacity:.5;cursor:progress}
+@keyframes np-blink{50%{background:#c9373d}}
+.np.drop .np-stage{outline:3px dashed var(--mark,#5aa0ff);outline-offset:-14px}
 @media(min-width:701px){.np-compose{padding-top:10px}.np-files{max-width:900px;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){.np-rec i{animation:none}.np-shutter,.np-shutter i,.np-flash{transition:none}}
+.np-mic[hidden]{display:none}

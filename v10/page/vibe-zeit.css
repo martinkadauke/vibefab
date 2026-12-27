@@ -1,0 +1,34 @@
+/* vibe-zeit.css: a job of the mill in 3D with a slider through its time, in place of its picture (vibe-zeit.js) */
+.vz-huelle,.vz{display:grid;min-width:0}.vz{--vz-grund:#f1f2f3;gap:10px}
+:root[data-theme=dark] .vz{--vz-grund:#22262a}
+.vz-feld{position:relative;aspect-ratio:4/3;width:100%;max-height:min(52dvh,440px);border-radius:18px;background:var(--vz-grund);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.vz-cv,.vz-foto{position:absolute;inset:0;display:block;width:100%;height:100%}.vz-foto{pointer-events:none}.vz-foto.frei{box-sizing:border-box;padding:12px}.vz-cv{opacity:0;transition:opacity .35s}.vz.da .vz-cv{opacity:1}
+.vz [hidden]{display:none !important}
+.vz-oben{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+.vz-rund{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--bg,#fff) 78%,transparent);color:inherit;cursor:pointer}.vz-rund .vi{width:20px;height:20px}.vz .vz-rund[aria-pressed=true]{background:var(--vs-blau,#2f6de0);color:#fff}
+.vz-stand{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100% - 20px);min-height:38px;padding:7px 14px;border-radius:19px;background:color-mix(in srgb,var(--bg,#fff) 88%,transparent);font-size:14px;pointer-events:none}.vz-stand .vi{flex:none;width:18px;height:18px}
+.vz-anteil{flex:none;width:58px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--vs-blau,#2f6de0) 20%,var(--bg,#fff));overflow:hidden}.vz-anteil>i{display:block;height:100%;background:var(--vs-blau,#2f6de0)}
+
+/* the slider: how far the job is, its changes of the bit as gaps, where the mill is right now as a dot */
+.vz-leiste{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:0 12px}
+.vz .vz-spiel{display:grid;place-items:center;grid-row:1/3;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:var(--vs-blau,#2f6de0);color:#fff;cursor:pointer}.vz-spiel .vi{width:23px;height:23px}
+.vz-regler{position:relative;height:34px;margin-right:11px}.vz-regler input{position:absolute;inset:0 -11px;width:calc(100% + 22px);height:100%;margin:0;padding:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:pan-y}
+.vz-regler input::-webkit-slider-runnable-track{height:34px;background:none}.vz-regler input::-moz-range-track{height:34px;background:none}
+.vz-regler input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin-top:6px;border:3px solid var(--bg,#fff);border-radius:50%;background:var(--vs-blau,#2f6de0);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.vz-regler input::-moz-range-thumb{width:16px;height:16px;border:3px solid var(--bg,#fff);border-radius:50%;background:var(--vs-blau,#2f6de0);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.vz-bahn{position:absolute;inset:13px 0;border-radius:4px;background:color-mix(in srgb,var(--vs-blau,#2f6de0) 17%,var(--bg,#fff));overflow:hidden}.vz-voll{position:absolute;inset:0 auto 0 0;background:var(--vs-blau,#2f6de0)}
+.vz-fuge{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--bg,#fff)}.vz-jetzt{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#ee7d1a}
+.vz-zeit{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;font-variant-numeric:tabular-nums}.vz-wer{flex:1;min-width:0;color:var(--muted,#6a6e74);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vz-zeit b{flex:none;font-weight:500}
+.vz-hier{flex:none;min-height:30px;padding:0 12px;border:0;border-radius:15px;background:color-mix(in srgb,#ee7d1a 22%,var(--bg,#fff));color:inherit;font:500 13px/1 'JetBrains Mono',system-ui,sans-serif;cursor:pointer}
+
+/* the whole screen: the same card */
+.vz-gross{position:fixed;inset:0;z-index:9985;display:grid;grid-template-rows:auto minmax(0,1fr);padding:env(safe-area-inset-top) 0 0;background:var(--bg,#fff);color:var(--ink,#181b1c)}.vz-gross .vz{grid-template-rows:minmax(0,1fr) auto;gap:12px;min-height:0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.vz-gross .vz-feld{height:100%;max-height:none;aspect-ratio:auto;border-radius:0;touch-action:none}.vz-gross .vz-leiste{padding:0 14px}.vz-kopf{display:flex;align-items:center;gap:6px;min-height:52px;padding:0 10px}.vz-kopf b{flex:1;min-width:0;font:800 18px/1.25 'Gabarito',system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:700px){.vz-feld{height:48dvh}}
+@media(prefers-reduced-motion:reduce){.vz-cv{transition:none}}
+.vz-ort{position:absolute;transform:translate(-50%,-50%);padding:3px 9px;border-radius:999px;background:rgba(20,22,24,.72);color:#fff;font:500 13px/1.35 'JetBrains Mono',system-ui,sans-serif;pointer-events:none;white-space:nowrap}.vz-ort[hidden]{display:none}
+/* the jobs of a piece as a strip, each as long as it takes, in the colour of its bit; what is still to come is pale */
+.vz-reihe{grid-column:1/-1;display:flex;gap:3px;height:34px;align-items:center;margin-top:2px}.vz-reihe button{flex:1 1 0;min-width:9px;height:34px;padding:0;border:0;background:none;cursor:pointer;display:grid;align-items:center}
+.vz-reihe button::before{content:'';display:block;height:10px;border-radius:5px;background:var(--f,#888)}.vz-reihe .z-offen::before,.vz-reihe .z-kommt::before{opacity:.38}.vz-reihe button[aria-pressed=true]::before{height:20px;box-shadow:0 0 0 2px var(--bg,#fff),0 0 0 4px var(--f,#888)}
+.vz-leiste:has(.vz-reihe) .vz-zeit{flex-wrap:wrap;gap:0 10px}.vz-leiste:has(.vz-reihe) .vz-wer{flex:1 0 100%;color:inherit;font-weight:500}.vz-leiste:has(.vz-reihe) .vz-zeit b{flex:1;font-weight:400;color:var(--muted,#6a6e74)}
+.fj-stueck{width:100%;margin-top:4px}

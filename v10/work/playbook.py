@@ -16,6 +16,19 @@ SIGNS = {
 }
 
 
+# the owner speaks German: the same domains in German words (\b-anchored where a stem is also part of common words)
+GERMAN = {
+    'fdm': r'3d[- ]?druck|\bdruck(er|en|teil|teile|t)?\b|gedruckt|filament|\bdüse|\bduese|\bx2d\b|\bams\b',
+    'wood': r'\bholz|hölzern|eiche|\bbuche|\bbirke|\bkiefer|\bfichte|\blärche|nussbaum|sperrholz|multiplex|leimholz|massivholz|\bbrett|\bbohle|'
+            r'\bregal|\bschrank|möbel|moebel|\btisch|\bfräs|\bfraes|carvera',
+    'sheet_metal': r'\bblech|\bbieg|gebogen|\balu\b|alumini|edelstahl|\bstahl|messing|\blaser(n|schnitt|schneiden)?\b',
+    'mechanisms': r'scharnier|gelenk|\blager|\bachse|\bwelle\b|zahnrad|\bfeder\b|\bhebel|\bklapp|\bdreh(bar|en|punkt)|\brad\b|räder|\brollen\b|'
+                  r'verriegel|\briegel|\bschiene|\bschieb|ausziehbar|teleskop',
+    'electrical': r'elektr|\bkabel|stecker|\bakku|batterie|\bspannung|\bmotor|sensor|schalter|platine|\blöt|\bloet|\bled\b|\besp32',
+}
+SIGNS = {name: pattern + '|' + GERMAN[name] if name in GERMAN else pattern for name, pattern in SIGNS.items()}
+
+
 def text_of(brief, doc, workshop=None):
     """the words a selection reads: the owner's brief and conversation, the saved CAD's manufacturing and names, the workshop machines"""
     parts = [str(brief or '')]
@@ -36,7 +49,7 @@ def text_of(brief, doc, workshop=None):
 def select(pid, brief, doc=None, workshop=None):
     """the module names for this project (the core is always given)"""
     words = text_of(brief, doc, workshop)
-    chosen = [name for name, pattern in SIGNS.items() if re.search(pattern, words)]
+    chosen = ['werkstatt'] + [name for name, pattern in SIGNS.items() if re.search(pattern, words)]          # (vibeFab: the owner's machines, every project)
     if pid == 'folding-board': chosen = list(W.PLAYBOOK_MODULES)
     return [m for m in W.PLAYBOOK_MODULES if m in chosen]
 

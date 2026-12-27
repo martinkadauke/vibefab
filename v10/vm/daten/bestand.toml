@@ -1,0 +1,199 @@
+# Only for pictures: here every cutter of the catalog counts as present. The real stock is kept by vibeFab (Werkstatt, Bestand); planning never uses this list.
+
+[[bit]]
+fraeser = "spiral_o_3175x25"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "spiral_o_metall_3175x12"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "spiral_o_2x12"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "fase_90"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "gravur_30_02_metall"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "gravur_30_03"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "gravur_30_05"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "maiskolben_08"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "maiskolben_20"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "bohrer_20"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "sorotec_l2s_m_0100"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "sorotec_l2sa_0200l"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "spetool_w01001_kugel_r025"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "spiral_o_6x22"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "spiral_o_metall_1x3"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "gravur_60_01_metall"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "kugel_metall_3175x10"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""
+
+[[bit]]
+fraeser = "gewindefraeser_m3"
+status = "bestand"
+anzahl = 1
+kragen = "unbekannt"
+zustand = "neu"
+herkunft = ""
+ort = ""
+bestaetigt = false
+notiz = ""

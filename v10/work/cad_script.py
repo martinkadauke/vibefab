@@ -31,7 +31,13 @@ BLOCKED_ATTRIBUTES = {'os', 'sys', 'subprocess', 'socket', 'shutil', 'ctypes', '
                       'gi_frame', 'cr_frame', 'f_back', 'tb_frame', 'ctypeslib', 'lib', 'distutils', 'testing', 'f2py',
                       'DataSource', 'fromfile', 'tofile', 'memmap', 'loadtxt', 'savetxt', 'genfromtxt', 'savez',
                       'savez_compressed', 'show_config', 'toVtkPolyData', 'vis', 'occ_impl'}
-LIMITS = dict(cpu=30, wall=60, memoryMb=2048, outputMb=64, faces=20000)
+# (cpu counts the seconds of all cores together, and a cut runs on every one of them: with a limit of 30 a shape that took two seconds was stopped. The wall clock is the limit)
+LIMITS = dict(cpu=60 * max(4, os.cpu_count() or 4), wall=60, memoryMb=4096, outputMb=64, faces=20000)
+
+
+def formen():
+    """the ready-made shapes every script may use (cad_formen.py), as text: the child runs it before it shuts its doors"""
+    return open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cad_formen.py'), encoding='utf-8').read()
 
 
 def check_source(source, params=()):
@@ -68,7 +74,7 @@ def check_source(source, params=()):
                 assigned = True
         elif isinstance(node, ast.Attribute):
             if node.attr.startswith('_') or node.attr in BLOCKED_ATTRIBUTES or node.attr.startswith(('export', 'import')):
-                refuse(node, f'the attribute .{node.attr} is not allowed.')
+                refuse(node, f'the attribute .{node.attr} is not allowed.' + (' For ribbed, twisted or wavy round bodies call drehform(aussen, hoehe, wand, boden, innen, oben).' if node.attr == 'occ_impl' else ''))
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             if node.name.startswith('__'):
                 refuse(node, f'the name {node.name} is not allowed.')
@@ -98,7 +104,7 @@ def check_source(source, params=()):
 
 def cache_key(source, params):
     import hashlib
-    runner = hashlib.sha256(open(__file__, 'rb').read()).hexdigest()
+    runner = hashlib.sha256(open(__file__, 'rb').read() + formen().encode()).hexdigest()
     payload = json.dumps(dict(source=source, params=params, runner=runner), sort_keys=True, allow_nan=False)
     return hashlib.sha256(payload.encode()).hexdigest()
 
@@ -273,7 +279,7 @@ def run(source, params, *, limits=None, screen=True):
             time.sleep(.02)
     threading.Thread(target=watch, daemon=True).start()
     try:
-        stdout, stderr = proc.communicate(json.dumps(dict(source=source, params=params, screen=screen)).encode(), timeout=limit['wall'])
+        stdout, stderr = proc.communicate(json.dumps(dict(source=source, params=params, screen=screen, formen=formen())).encode(), timeout=limit['wall'])
     except subprocess.TimeoutExpired:
         killed.append('time')
         os.killpg(proc.pid, signal.SIGKILL)
@@ -310,6 +316,8 @@ def child():
     import numpy as np
     tree = check_source(request['source']) if request.get('screen', True) else ast.parse(request['source'])
     code = compile(tree, '<script>', 'exec')
+    kasten = {'__name__': 'cad_formen'}
+    exec(compile(request.get('formen') or '', '<formen>', 'exec'), kasten)          # (ours, and it may do what a script may not: so before the hook)
     allowed_reads = tuple(os.path.realpath(p) + os.sep for p in {
         sys.prefix, sys.base_prefix, sys.exec_prefix, os.path.dirname(os.path.dirname(cq.__file__)),
         os.path.dirname(os.path.dirname(np.__file__)), '/System', '/usr/lib', '/usr/share', '/private/var/db', '/dev', folder})
@@ -362,7 +370,7 @@ def child():
     safe['print'] = lambda *a, **k: print(*a, file=log)
     safe['__import__'] = guarded_import
     params = dict(request['params'])
-    scope = dict(params, __builtins__=safe, cq=cq, math=math, np=np, params=dict(params), __name__='script')
+    scope = dict(dict(kasten.get('NAMEN') or {}, **params), __builtins__=safe, cq=cq, math=math, np=np, params=dict(params), __name__='script')
     try:
         exec(code, scope)
         result = scope.get('result')

@@ -52,7 +52,14 @@ class DeviceResponseError(ValueError):
         super().__init__(f"The device returned HTTP {status}. Check its address, profile and API key.")
 
 
+# The owner's Bambu Lab X2D is a workshop printer (bed, nozzle, filaments) but prints only through Bambu Studio on the
+# compute server, in the owner's production order (werkstatt_x2d): nothing here ever talks to it
+BAMBU = "Der X2D druckt nur über Bambu Studio. vibeFab spricht ihn nie direkt an."
+
+
 def request(device, path, method="GET", fields=None, file=None, payload=None, binary=False, timeout=None):
+    if device.get("driver") == "bambu":
+        raise ValueError(BAMBU)
     base = urlsplit(endpoint(device["url"]))
     cls = http.client.HTTPSConnection if base.scheme == "https" else http.client.HTTPConnection
     conn = cls(base.hostname, base.port, timeout=timeout or (40 if file or binary else 8))

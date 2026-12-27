@@ -16,15 +16,17 @@ import math
 import re
 
 PROCESSES = {
-    'fdm': ('3D printing (FDM)', r'\bfdm\b|\bfff\b|3d[- ]?print|\bprint(ed|ing)?\b|\bpla\b|\bpetg\b|\basa\b|\btpu\b|filament'),
+    'fdm': ('3D printing (FDM)', r'\bfdm\b|\bfff\b|3d[- ]?print|\bprint(ed|ing)?\b|\bpla\b|\bpetg\b|\basa\b|\btpu\b|filament|3d[- ]?druck|\bdruck(e|en|t)?\b|gedruckt|\bx2d\b|bambu'),          # (vibeFab: German words too)
     'resin': ('resin printing', r'\bresin\b|\bsla\b|\bdlp\b|\bmsla\b'),
-    'laser': ('laser, plasma or waterjet cutting', r'laser|plasma|water ?jet'),
-    'cnc': ('CNC machining or turning', r'\bcnc\b|\bmill(ed|ing)?\b|\blathe\b|\bturn(ed|ing)\b|machin(ed|ing)'),
+    'laser': ('laser, plasma or waterjet cutting', r'laser|plasma|water ?jet|gravur'),
+    'cnc': ('CNC machining or turning', r'\bcnc\b|\bmill(ed|ing)?\b|\blathe\b|\bturn(ed|ing)\b|machin(ed|ing)|\bfräs|\bfraes|carvera|vibemill'),
     'bend': ('sheet bending', r'\bbend(ing)?\b|\bbent\b|press brake|fold(ed)? sheet'),
-    'wood': ('woodworking', r'\bwood|plywood|\bmdf\b|timber|lumber|\bsaw(n|ed)?\b|router|joinery'),
+    'wood': ('woodworking', r'\bwood|plywood|\bmdf\b|timber|lumber|\bsaw(n|ed)?\b|router|joinery|\bholz|eiche|sperrholz|multiplex|leimholz'),
     'hand': ('hand tools (drill, saw, file, tap)', r'hand[- ]?(cut|tool|drill|saw)|\bdrill(ed|ing)?\b|\bfil(e|ed|ing)\b|\btap(ped|ping)?\b|hacksaw|hand-cut'),
     'weld': ('welding', r'\bweld'),
     'sew': ('sewing', r'\bsew|stitch'),
+    # (vibeFab: the owner casts too) silicone molds and epoxy resin poured into them
+    'cast': ('silicone molding and epoxy casting', r'silikon|silicone|\bmou?ld(ed|ing|s)?\b|\bgie(ß|ss)|\bguss\b|\bcast(ing)?\b|epox'),
 }
 ROLES = ('made', 'bought', 'reference')
 REFERENCE_ROLES = ('reference', 'phantom', 'owned', 'existing')
@@ -157,6 +159,8 @@ def reference_misuse(doc, guide_ops=()):
 def canonical(text):
     """a manufacturing.process text -> the process keys it names ('' when none is recognised)"""
     found = [key for key, (_, pattern) in PROCESSES.items() if re.search(pattern, str(text or ''), re.I)]
+    if 'cast' in found:
+        found = [k for k in found if k != 'resin']          # ('epoxy resin cast in a silicone mold' is casting, not resin printing)
     if 'laser' in found or 'cnc' in found or 'bend' in found:
         found = [k for k in found if k not in ('hand', 'wood')] or found          # ('laser-cut plywood' is laser cutting)
     return found

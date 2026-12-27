@@ -1,0 +1,44 @@
+# The owner's clamping devices: what holds and aligns workpieces on the bed of the Carvera Air. [H13] [H14]
+# Counterpart to daten/bestand.toml (cutters). Change only on the owner's information, never estimated.
+# Fields: id, name, art (stift | schraube | platte), masse, anzahl, status (bestand | bestellt | geplant),
+#         herkunft, bestaetigt (the owner stated or showed count/size), quelle, notiz, offen (what is still missing).
+# How they are used is in rules H04, H05, H08, H09, H13, H14; the bed in daten/maschine_carvera_air.toml.
+
+[[spannmittel]]
+id = "passstift_4x20"
+name = "Passstift Ø 4 × 20"
+art = "stift"
+masse = { d = 4.0, l = 20.0 }
+anzahl = 10
+status = "bestand"
+herkunft = "Karton der Carvera Air"
+bestaetigt = true
+quelle = "Vorgabe der Werkstatt"
+notiz = "Passen in die 4-mm-Stiftlöcher an Anker 1 und Anker 2. Halten den L-Winkel (2 Stifte) und die Trägerplatte (H08): 12 mm stecken in Platte + Blech, 8 mm im Bett."
+offen = "Tiefe der Stiftlöcher im Bett nicht gemessen"
+
+[[spannmittel]]
+id = "schraube_m5x20"
+name = "Schraube M5, 20 mm Gewinde"
+art = "schraube"
+masse = { gewinde = "M5", l = 20.0 }
+anzahl = 10
+status = "bestand"
+herkunft = "Karton der Carvera Air"
+bestaetigt = true
+quelle = "Angaben der Werkstatt (Anzahl und Gewindelänge); M5 laut Kit-Liste „20 M5“ (wiki.makera.com/en/Air/Manual/Unpack)"
+notiz = "Für L-Winkel (3 × M5) und 4. Achse (6 × M5 × 20). Länge = Klemmdicke + Einschraubtiefe, nie unten aus dem Bett ragend (H13)."
+offen = "Kopfform nicht angegeben; dass es M5 ist, kommt aus der Kit-Liste"
+
+[[spannmittel]]
+id = "schraube_m5x40"
+name = "Schraube M5, 40 mm Gewinde"
+art = "schraube"
+masse = { gewinde = "M5", l = 40.0 }
+anzahl = 10
+status = "bestand"
+herkunft = "Karton der Carvera Air"
+bestaetigt = true
+quelle = "Angaben der Werkstatt (Anzahl und Gewindelänge); M5 laut Kit-Liste"
+notiz = "Makera: „the thick bracket uses long screws“. Für dicke Klemmteile wie die Trägerplatte (H13)."
+offen = "Kopfform nicht genannt; M5 aus der Kit-Liste"

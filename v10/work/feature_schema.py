@@ -360,6 +360,8 @@ GUIDE = dict(
     script=('A script feature runs CadQuery in a sandbox (separate process, time, memory and CPU limits, no network, no files). '
             'Only import cadquery (as cq), math and numpy; cq, math and np are already defined. args are named numeric parameters, '
             'available as variables and in params; they are editable dimensions and drawing values. Assign result (a Workplane or Solid) in mm. '
+            'What the owner should see at a slider stands in comments of the source: "# regler: anzahl_x = Breite | 1..8 | 1 | Felder" (label | from..to | step | unit), '
+            '"# regler: lippe = Stapelrand | ja/nein" (1 or 0), "# regler: boden = Boden | 0: glatt, 1: Magnete" (a choice). '
             'It may start the component or, with op add or cut, act as a tool placed by plane (script X, Y, Z map to plane x, normal x x, normal).'),
     check=('After each geometry edit call render for the saved revision (iso and views; section through bores and seats) and look: '
            'round features must look round, every feature must sit on the intended face. Use zoom on renders and photos to check details.'),

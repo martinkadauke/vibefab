@@ -102,7 +102,7 @@ def scalar(value, lo, hi, label):
 
 def machine_data(d, old):
     driver = d.get("driver")
-    if driver not in ("moonraker", "octoprint"):
+    if driver not in ("moonraker", "octoprint", "bambu"):          # (bambu: vibeFab's X2D, never connected from here: print_devices.BAMBU)
         raise ValueError("Choose a supported printer connection.")
     volume = d.get("volume")
     if not isinstance(volume, list) or len(volume) != 3:
@@ -179,7 +179,17 @@ def workshop_state(db):
         tools=dict(items=tools.get("items", []), version=tver),
         series=dev.SERIES,
         discovery=_where(),                                            # (where Find it on my network looks)
+        ownMachines=_own_machines(),
     )
+
+
+def _own_machines():
+    """the owner's own machines per method (Settings > Workshop > Your machines): shown only"""
+    try:
+        import werkstatt_vibemill
+        return werkstatt_vibemill.WERKSTATT
+    except (ImportError, AttributeError):
+        return {}
 
 
 def _where():
@@ -212,7 +222,8 @@ def read_3mf_profile(data):
             if "Metadata/project_settings.config" in names:
                 s = json.loads(z.read("Metadata/project_settings.config"))
                 model = (z.read("3D/3dmodel.model")[:4096].decode("utf-8", "replace") if "3D/3dmodel.model" in names else "")
-                app = "Creality Print" if re.search(r"Creality", model + " " + str(s.get("printer_model", "")) + str(s.get("name", ""))) else "OrcaSlicer"
+                app = ("Creality Print" if re.search(r"Creality", model + " " + str(s.get("printer_model", "")) + str(s.get("name", ""))) else
+                       "Bambu Studio" if re.search(r"Bambu Lab", str(s.get("printer_model", ""))) else "OrcaSlicer")          # (vibeFab: the X2D's files)
                 area = [tuple(float(c) for c in p.split("x")) for p in (s.get("printable_area") or []) if re.fullmatch(r"-?[\d.]+x-?[\d.]+", str(p))]
                 volume = ([round(max(x for x, _ in area) - min(x for x, _ in area), 1), round(max(y for _, y in area) - min(y for _, y in area), 1)]
                           + [num(s.get("printable_height"))]) if area else [None, None, num(s.get("printable_height"))]
@@ -376,6 +387,9 @@ def connect(db, d):
     if d.get("id") and not old:
         raise ValueError("Printer is no longer configured.")
     data = machine_data(d, old)
+    if data["driver"] == "bambu":          # saved as it is, never connected
+        save(db, "machine/" + mid, d.get("version"), data)
+        return dict(workshop_state(db), result=dict(ok=False, id=mid, reason=dev.BAMBU, tips=[]))
     if data["driver"] != "moonraker":
         save(db, "machine/" + mid, d.get("version"), data)
         return dict(workshop_state(db), result=dict(ok=False, id=mid, reason="An OctoPrint printer is saved; test it with its API key.", tips=[]))
@@ -481,6 +495,8 @@ def status(db, mid):
     """(13 Dec: a connected printer shows green) a printer read now (GET only, a short timeout): connected when it answers, with what it does
     (its state, the file, the progress in %); offline with the reason. A printer saved without an address waits for its first connection."""
     machine = find_machine(db, mid)
+    if machine.get("driver") == "bambu":
+        return dict(id=mid, connected=False, reason=dev.BAMBU)
     if not machine.get("url"):
         return dict(id=mid, connected=False, reason="Waiting for its first connection: type its address in its settings.")
     if not dev.may_read(machine["url"]):
@@ -981,6 +997,8 @@ def record(db, jid, state, message=""):
 def slice_bed(db, pid, d, state, items, printer):
     if state.get("planningOnly") or not printer:
         raise ValueError("Select and enable a configured workshop printer to slice.")
+    if printer.get("driver") == "bambu":          # (its beds are sliced by Bambu Studio in the production order, never here)
+        raise ValueError(dev.BAMBU)
     if not state["enabled"]:
         raise ValueError("Enable 3D printing for this project.")
     engine = enabled_engine(db)
@@ -1083,6 +1101,8 @@ def poll(db, pid, jid):
 def printer_action(db, pid, d, state):
     r = jobrow(db, pid, d.get("id"))
     machine = find_machine(db, r["printer"])
+    if machine.get("driver") == "bambu":
+        raise ValueError(dev.BAMBU)
     action = d.get("command")
     filename = "oe-" + r["id"] + ".gcode"
     if action == "print":

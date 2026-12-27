@@ -1,0 +1,142 @@
+{
+ "_": "Muster für DATA/werkstatt/geraete.json auf dem Server (werkstatt_geraete.py). Eigene Adressen und Namen gehören nur dorthin, nie ins Repo.",
+ "adresse": "http://homeassistant.local:8123",
+ "durchsage": {
+  "adresse": "https://fernseher.local/api/v1/durchsage",
+  "name": "Durchsage am Fernseher"
+ },
+ "blitz": {
+  "entitaet": "automation.fraese_blitzt_gelb",
+  "name": "Gelbes Licht in der Werkstatt"
+ },
+ "nie": [
+  "switch.server"
+ ],
+ "geraete": [
+  {
+   "id": "fraese",
+   "name": "Fräse",
+   "symbol": "fraese",
+   "art": "strom",
+   "weg": "vibemill",
+   "entitaet": "switch.fraese",
+   "leistung": "sensor.fraese_leistung",
+   "heute": "sensor.fraese_heute",
+   "arbeitet": "binary_sensor.fraese_arbeitet",
+   "frage": "Der Fräse den Strom nehmen?",
+   "frage_arbeitet": "Die Fräse arbeitet gerade. Strom wegnehmen bricht den Auftrag ab.",
+   "gruppe": "fraese"
+  },
+  {
+   "id": "staubsauger",
+   "name": "Staubsauger",
+   "symbol": "sauger",
+   "art": "dose",
+   "gruppe": "fraese",
+   "entitaet": null
+  },
+  {
+   "id": "geblaese",
+   "name": "Gebläse",
+   "symbol": "geblaese",
+   "art": "regler",
+   "gruppe": "fraese",
+   "entitaet": null
+  },
+  {
+   "id": "drucker",
+   "name": "Drucker",
+   "symbol": "3d-druck",
+   "art": "strom",
+   "entitaet": "switch.drucker",
+   "leistung": "sensor.drucker_leistung",
+   "gruppe": "drucker"
+  },
+  {
+   "id": "kammerlicht",
+   "name": "Licht im Drucker",
+   "symbol": "kastenlicht",
+   "art": "licht",
+   "entitaet": "light.drucker_bauraum",
+   "nur_wenn_da": true,
+   "gruppe": "drucker"
+  },
+  {
+   "id": "abluft",
+   "name": "Abluft",
+   "symbol": "fan",
+   "art": "luefter",
+   "entitaet": "fan.abluft",
+   "zustand": "sensor.abluft_zustand",
+   "neben": [
+    {
+     "id": "automatik",
+     "name": "Automatik",
+     "entitaet": "input_boolean.abluft_automatik"
+    }
+   ],
+   "gruppe": "drucker"
+  },
+  {
+   "id": "licht",
+   "name": "Licht",
+   "symbol": "lightbulb",
+   "art": "licht",
+   "entitaet": "light.werkstatt",
+   "gruppe": "raum"
+  },
+  {
+   "id": "luftreiniger",
+   "name": "Luftreiniger",
+   "symbol": "wind",
+   "art": "luefter",
+   "entitaet": "fan.luftreiniger",
+   "stufen": {
+    "Silent": "Leise",
+    "Auto": "Auto"
+   },
+   "hinweis": "binary_sensor.absaugung_noetig",
+   "hinweis_text": "Absaugung nötig",
+   "werte": [
+    {
+     "entitaet": "sensor.luftreiniger_drehzahl",
+     "einheit": "U/min"
+    }
+   ],
+   "gruppe": "raum"
+  },
+  {
+   "id": "musik",
+   "name": "Musik",
+   "symbol": "music",
+   "art": "musik",
+   "gruppe": "raum",
+   "weg": "sonos"
+  }
+ ],
+ "drucker": {
+  "adresse": "drucker.local",
+  "praefix": "sensor.drucker_",
+  "strom": "drucker",
+  "meldung": "binary_sensor.drucker_hms_errors",
+  "bild": "image.drucker_cover_image",
+  "faecher": [
+   "sensor.drucker_ams_tray_1",
+   "sensor.drucker_ams_tray_2"
+  ]
+ },
+ "kameras": {
+  "drucker": "camera.drucker"
+ },
+ "gruppen": {
+  "fraese": "Fräse",
+  "drucker": "Drucker",
+  "raum": "Raum"
+ },
+ "musik": {
+  "jellyfin": "http://jellyfin.local:8096",
+  "lautsprecher": "192.168.0.50",
+  "raum": "Werkstatt",
+  "basis": "http://server.local:8765"
+ }
+}

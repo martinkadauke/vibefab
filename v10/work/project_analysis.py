@@ -127,7 +127,6 @@ def case_result(db,pid,data):
     rid,doc=cad.rev(db,pid,data['revision']);name=data['case']
     pose=data.get('pose','riding');positions.transforms(doc,pose)
     cases,missing=modeled_loads(doc,pose)
-    from project_analysis_cache import load_receipt
     reviewed=reviewed_loads(load_receipt(pid,rid),pid,rid,doc['parts']) if pose=='riding' else {}
     if reviewed.keys()&cases.keys():raise ValueError('Reviewed and native cases must have distinct names.')
     cases.update(reviewed)

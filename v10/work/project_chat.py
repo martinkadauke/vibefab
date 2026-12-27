@@ -22,8 +22,8 @@ from project_queue import attach_artifact, drain, enqueue, history, message_prov
 def provider_limit_message(text):
     # Keep a vendor-issued reset date visible without echoing arbitrary provider output.
     match=re.search(r"\bresets?\s+((?:[A-Za-z]{3,9}\s+\d{1,2}(?:,?\s+\d{4})?\s+at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)?(?:\s*\([A-Za-z_+/-]+\))?)",text,re.I)
-    suffix=' Reset: '+match.group(1).strip()+'.' if match else ' Retry when usage is available.'
-    return 'The Claude account has reached its usage limit.'+suffix
+    suffix=' Weiter geht es '+match.group(1).strip()+'.' if match else ' Versuch es später noch einmal.'
+    return 'Das Kontingent bei Claude ist gerade aufgebraucht.'+suffix
 
 
 # How a great engineer works (8 Dec QA): the project agent once drew random shapes around a camera it never identified. Generic for every project.
@@ -204,6 +204,7 @@ def project_tools(pid, mid, provider):
                             padExample=dict(id='raised-face',type='pad',args=dict(rings=[[[0,0],[20,0],[20,12],[0,12]]],height=4,top=True)),
                             bossExample=dict(id='shoulder',type='boss',args=dict(x=0,y=0,diameter=12,height=2,top=True)),
                             sketch='For editable laser/print profiles, give the profile feature a dimensions object (e.g. {"length":80,"corner":8}). In args.rings, a coordinate {"dim":"length"} reads that size. To sketch length minus corner use {"sum":[{"dim":"length"},{"dim":"corner","scale":-1}]}. Each named dimension can also drive holes or placements via a part/feature/parameter reference. Keep feature IDs stable when editing a profile.',
+                            featureEdits=cad.EDIT_KINDS,
                             parameterExample=dict(part='plate',feature='blank',parameter='width',scale=.5,offset=0),
                             instanceExample=dict(base=rid,component='second-roller',message='Place a second identical roller',definition=dict(instanceOf='roller',name='Right roller',placement=dict(origin=[45,0,0]))),
                             instances='Use definition.instanceOf for a repeated physical component. Set each occurrence placement, mates and loads independently. Master geometry and material drive every occurrence. To vary one occurrence use edit.kind=independent first.',
@@ -438,11 +439,11 @@ def project_tools(pid, mid, provider):
     async def printing(args):
         import re as _re
         import time as _time
-        import workshop as W
+        import workshop as WSHOP
         request=json.loads(args['json'] or '{}')
         flat=lambda s:_re.sub(r'[^a-z0-9]','',str(s).lower())
         with P.database() as db:
-            state,items,machine=W.prepare(db,pid,None,'mine')
+            state,items,machine=WSHOP.prepare(db,pid,None,'mine')
             rows={r['id']:r for r in state['rows']}
             def part_of(word):          # (an id, or a name: the owner's words, spaces and case aside)
                 if word in rows:return word
@@ -453,14 +454,14 @@ def project_tools(pid, mid, provider):
                 if type(n)!=int or not 1<=n<=len(state['beds']):raise ValueError('A bed from 1 to %d.' % len(state['beds']))
                 return n-1,state['beds'][n-1]
             def summary():
-                s,_,m=W.prepare(db,pid,None,'mine')
+                s,_,m=WSHOP.prepare(db,pid,None,'mine')
                 jobs={j['stamp']:j['state'] for j in reversed(s.get('jobs') or [])}
                 newest={j['stamp']:j for j in reversed(s.get('jobs') or []) if j['state'] not in ('failed','starting','slicing')}
-                now=W.printing_now(db,s)          # (15 Dec) what the printer prints now, a bed of this project: bed, %, layer, time left, ends at
+                now=WSHOP.printing_now(db,s)          # (15 Dec) what the printer prints now, a bed of this project: bed, %, layer, time left, ends at
                 return dict(printers=[dict(id=p['id'],name=p['name'],volume=p['volume'],planned=p['id']==s['printer']) for p in s['printers']],
                             **(dict(printer=now) if now else {}),
                             components=[dict(id=r['id'],name=r['name'],onBed=r['selected'] and not r['reason'],why=r['reason'] or '',face=r['face'],turn=r.get('turn',0),tilt=r.get('tilt'),scale=r.get('scale',1),at=r.get('at')) for r in s['rows']],
-                            beds=[dict(bed=i+1,material=b['material'],parts=sorted({rows[q['id']]['name'] for q in b['placed'] if q['id'] in rows}),job=jobs.get(b['stamp'],''),**W.job_words(newest.get(b['stamp']))) for i,b in enumerate(s['beds'])],
+                            beds=[dict(bed=i+1,material=b['material'],parts=sorted({rows[q['id']]['name'] for q in b['placed'] if q['id'] in rows}),job=jobs.get(b['stamp'],''),**WSHOP.job_words(newest.get(b['stamp']))) for i,b in enumerate(s['beds'])],
                             settings=s.get('settings') or {})
             if not request:
                 return output(summary())
@@ -469,7 +470,7 @@ def project_tools(pid, mid, provider):
                 word=flat(plan.get('printer',''))
                 pick=[p for p in state['printers'] if word and (flat(p['name']) in word or word in flat(p['name']) or p['id']==plan.get('printer'))] if word else state['printers'][:1]
                 if len(pick)!=1:raise ValueError('Which printer? '+'; '.join(p['name'] for p in state['printers']))
-                W.change(db,pid,'print',dict(components=[part_of(c) for c in plan.get('components') or []],printer=pick[0]['id'],
+                WSHOP.change(db,pid,'print',dict(components=[part_of(c) for c in plan.get('components') or []],printer=pick[0]['id'],
                                             version=state['version'],partVersion=state['partVersion']),state,items)
                 db.commit()
                 return output(summary())
@@ -477,19 +478,19 @@ def project_tools(pid, mid, provider):
                 k=part_of(request['part']);r=rows[k]
                 choice=dict(selected=bool(request.get('on',True)),prototype=bool(r['prototype']),qty=r['qty'],face=request.get('face',r['face']),preset=r['preset'],
                             material=r['material'] if r['prototype'] else '',**{x:request[x] for x in ('turn','tilt','scale','at') if x in request})          # (15 Dec: what it leaves out is kept: workshop.change)
-                W.change(db,pid,'part',dict(version=state['partVersion'],part=k,choice=choice),state,items)
+                WSHOP.change(db,pid,'part',dict(version=state['partVersion'],part=k,choice=choice),state,items)
                 db.commit()
                 return output(summary())
             if 'settings' in request:
-                W.change(db,pid,'settings',dict(version=state['version'],settings=dict(state.get('settings') or {},**(request['settings'] or {}))),state,items)
+                WSHOP.change(db,pid,'settings',dict(version=state['version'],settings=dict(state.get('settings') or {},**(request['settings'] or {}))),state,items)
                 db.commit()
                 return output(summary())
             if 'slice' in request:
                 i,b=bed_of(request['slice'])
-                jid=W.slice_bed(db,pid,dict(bed=i,stamp=b['stamp']),state,items,machine)['id']
+                jid=WSHOP.slice_bed(db,pid,dict(bed=i,stamp=b['stamp']),state,items,machine)['id']
                 db.commit()
                 for _ in range(180):          # (up to 3 minutes: Cura on this computer)
-                    st=W.poll(db,pid,jid);db.commit()
+                    st=WSHOP.poll(db,pid,jid);db.commit()
                     if st.get('state') not in ('starting','slicing'):break
                     _time.sleep(1)
                 return output(dict(summary(),sliced=dict(bed=i+1,state=st.get('state'),message=st.get('message',''))))
@@ -501,7 +502,7 @@ def project_tools(pid, mid, provider):
                 job=next((j for j in state.get('jobs') or [] if j['stamp']==b['stamp'] and j['state'] in ('ready','sent')),None)
                 if not job:raise ValueError('Slice bed %d first.' % (i+1))
                 d=dict(id=job['id'],command='repeat' if job['state']=='sent' else 'print')
-                result=W.printer_action(db,pid,d,state)
+                result=WSHOP.printer_action(db,pid,d,state)
                 import component_progress
                 component_progress.printer_hook(db,pid,d,state,result)
                 db.commit()
@@ -698,26 +699,53 @@ def project_tools(pid, mid, provider):
     # (9 Dec) questions, concept, deliverables, design_step and playbook: project_turn.py
     import project_turn
     tools.extend(project_turn.tools(pid,mid,provider,ProjectTool,tracked,output))
+    if pid!=P.BOARD:          # the owner's Carvera Air through vibemill: werkstatt_vibemill.py
+        import werkstatt_vibemill
+        import werkstatt_stufe          # handing parts to vibemill and the slicer: only in the owner's production order
+        production=werkstatt_stufe.production(pid,mid)
+        tools.extend(werkstatt_vibemill.tools(pid,ProjectTool,tracked,output,production=production))
+        import werkstatt_x2d          # the owner's X2D: Bambu Studio on the compute server
+        tools.extend(werkstatt_x2d.tools(pid,ProjectTool,tracked,output,production=production))
+        import werkstatt_render          # nice Blender renders for the owner
+        tools.extend(werkstatt_render.tools(pid,ProjectTool,tracked,output))
+        import werkstatt_platine          # PCBs: the switch self-milled/ordered, check, production (Kelvin)
+        tools.extend(werkstatt_platine.tools(pid,ProjectTool,tracked,output,production=production))
+        import werkstatt_harz          # epoxy: degas (shaking, warm bed) and cure in the X2D, only in the production order
+        tools.extend(werkstatt_harz.tools(pid,ProjectTool,tracked,output,production=production))
+        import werkstatt_anhang          # the owner's files in any format: the agent reads them itself in the Kiste
+        tools.extend(werkstatt_anhang.tools(pid,ProjectTool,tracked,output))
+        import werkstatt_bewegung          # joints and gear couplings the owner drags in the 3D view (🖐)
+        tools.extend(werkstatt_bewegung.tools(pid,ProjectTool,tracked,output))
+        import werkstatt_plan          # 🧭 the owner's plan: the agent reads it and leaves notes in it
+        tools.extend(werkstatt_plan.tools(pid,ProjectTool,tracked,output))
+        import werkstatt_bestand          # what is available in the workshop: designed to first
+        tools.extend(werkstatt_bestand.tools(pid,ProjectTool,tracked,output))
+        import werkstatt_fertigbar          # can it be made like this: the answer of the owner's page, for the agent
+        tools.extend(werkstatt_fertigbar.tools(pid,ProjectTool,tracked,output))
+        import werkstatt_lehren          # what went wrong once, for every project
+        tools.extend(werkstatt_lehren.tools(pid,ProjectTool,tracked,output))
     W.task_tools(tools,directory)          # (10 Dec, tasks lane) edit and design_step: the agent's short message titles the owner's task; the owner's PAUSE holds every tool
     return tools
+
+
+GROSS=256<<20          # (one message between the agent and here; the SDK's own 1 MB is less than two pictures of a part, and going over it once ended a long-running turn)
 
 
 def provider_error(category, msg, provider='claude'):
     """a failed Claude result as the owner reads it"""
     detail=(category+' '+str(msg.result)).lower()
     if any(x in detail for x in ('login','log in','sign in','auth','credential','401')):
-        return ValueError('Sign in to Claude on the dashboard host, then retry.')
+        return ValueError('Claude ist hier nicht mehr angemeldet.')
     if msg.subtype=='error_max_turns':
-        return ValueError('The project turn reached its tool-call limit. Review the saved revisions and continue from the latest one.')
+        return ValueError('Es waren zu viele Schritte. Sag einfach, wie es weitergehen soll.')
     if any(x in detail for x in ('rate_limit','rate limit','usage limit','weekly limit','quota','out of usage credits','429')):
         return ValueError(provider_limit_message(str(msg.result)))
     if any(x in detail for x in ('network','connection','connect','proxy','certificate')):
-        return ValueError('The dashboard host could not reach Claude. Check its connection and retry.')
-    if 'model' in detail:return ValueError('Check the Claude model selected on the dashboard host.')
-    return ValueError('The provider could not complete its reply ('+str(msg.subtype)[:50]+').')
+        return ValueError('Claude war gerade nicht erreichbar.')
+    return ValueError('Claude hat mittendrin aufgehört.')
 
 
-async def claude_session(prompt,instructions,tools,*,model,cwd,server='project',builtin=('WebSearch','WebFetch'),max_turns=120,resume=None,watch=None):
+async def claude_session(prompt,instructions,tools,*,model,cwd,server='project',builtin=('WebSearch','WebFetch'),max_turns=120,resume=None,watch=None,extra=None):
     """one Claude Agent SDK run over these tools -> (reply, session id); resume continues the same conversation (the done-gate, the review)"""
     try:
         from claude_agent_sdk import ClaudeAgentOptions,ResultMessage,AssistantMessage,query,tool,create_sdk_mcp_server
@@ -725,10 +753,13 @@ async def claude_session(prompt,instructions,tools,*,model,cwd,server='project',
         if exc.name != 'claude_agent_sdk':
             raise
         raise ValueError('Install claude-agent-sdk in the generator Python environment to use Claude, or choose Codex.') from exc
-    mcp=create_sdk_mcp_server(server,tools=[tool(t.name,t.description,t.schema)(t.handler) for t in tools])
-    opt=ClaudeAgentOptions(cwd=str(cwd),model=model,tools=list(builtin),mcp_servers={server:mcp},
-        allowed_tools=list(builtin)+['mcp__'+server+'__'+t.name for t in tools],
-        setting_sources=[],permission_mode='dontAsk',max_turns=max_turns,system_prompt=instructions,**({'resume':resume} if resume else {}))
+    from werkstatt_worte import fuer          # (who the owner is and which language the owner reads)
+    prompt,instructions=(fuer(prompt) if isinstance(prompt,str) else prompt),fuer(instructions,True)
+    mcp=create_sdk_mcp_server(server,tools=[tool(t.name,fuer(t.description),t.schema)(t.handler) for t in tools])
+    servers,extra_allowed=extra or ({},[])          # Kelvin for PCBs: werkstatt_platine.mcp_server (stdio, kelvin_bruecke.py)
+    opt=ClaudeAgentOptions(cwd=str(cwd),model=model,tools=list(builtin),mcp_servers={server:mcp,**servers},
+        allowed_tools=list(builtin)+['mcp__'+server+'__'+t.name for t in tools]+list(extra_allowed),
+        setting_sources=[],permission_mode='dontAsk',max_turns=max_turns,system_prompt=instructions,max_buffer_size=GROSS,**({'resume':resume} if resume else {}))
     category=''
     async for msg in query(prompt=prompt,options=opt):
         if isinstance(msg,AssistantMessage) and msg.error:category=str(msg.error)
@@ -738,13 +769,19 @@ async def claude_session(prompt,instructions,tools,*,model,cwd,server='project',
         if isinstance(msg,ResultMessage):
             if msg.is_error or not msg.result:raise provider_error(category,msg)
             return msg.result,msg.session_id
-    raise ValueError('The project console returned no reply.')
+    raise ValueError('Claude hat nichts geantwortet.')
 
 
 async def respond(pid,mid):
     from console import DROP_ENV, model_now
     for name in tuple(os.environ):
         if name.startswith(DROP_ENV):os.environ.pop(name)
+    if pid!=P.BOARD:          # (one printed part, straight from the user's words. None: it is more than that)
+        import werkstatt_stufe
+        if werkstatt_stufe.of(pid,mid)=='teil':
+            import werkstatt_teil
+            reply=await asyncio.to_thread(werkstatt_teil.antwort,pid,mid)
+            if reply is not None:return reply
     import brief_editor, playbook, project_concepts, project_deliverables as deliverables, project_progress, project_questions, project_review, project_turn
     with P.database() as db:
         provider=message_provider(db,pid,mid)
@@ -793,6 +830,11 @@ async def respond(pid,mid):
     instructions += ' Use workingBrief as the current project requirements. Its sources are the owner’s inputs; use brief_source to look up original wording or measurements, and reference for media. Apply the latest explicit owner correction. Requirements are owner instructions. The readings list contains the actual owner measurements pinned to this turn, with the original units. Items under open are interpretation questions and items under missing are decision inputs the owner has not given: ask the ones that matter (questions). Check the actual project evidence for status. Project activity, older replies and your design choices cannot change this brief. turn.questions holds the owner answers you have not seen yet, the questions still waiting and the ASSUMED values in force.'
     instructions += '\n\n' + playbook.instructions(modules)
     instructions += ' Verify additive jobs with print_plan against the current saved revision and the declared bed or selected machine.'
+    if pid!=P.BOARD:          # the owner's stage for this turn: a fast CAD draft by default, the full checks only in the owner's production order
+        import werkstatt_stufe
+        instructions += werkstatt_stufe.note(pid,mid)
+        import werkstatt_gemacht          # parts of a project from elsewhere that were made already, and how
+        instructions += werkstatt_gemacht.note(pid)
     def research(query,title='Research manufacturer documentation'):
         # Web research is part of the visible work: one tagged job per search or page read.
         directory=Path(W.JOBS_DIR) if pid==P.BOARD else local_work/'jobs'
@@ -801,7 +843,7 @@ async def respond(pid,mid):
         W.job_end(job['id'],'done',str(query or 'Manufacturer documentation')[:360],directory=directory)
     # (9 Dec) the done-gate and the independent review: after each reply the loop may send the agent back (bounded), the reply then
     # goes out with whatever is still open
-    state=dict(tries=0,reviewed=False,gate=None,applies=False)
+    state=dict(tries=0,reviewed=False,gate=None,applies=False,gesagt=0,traegt=0,falle=0)
     async def review(reply,gate):
         box=dict(gate=gate)
         readers=project_turn.instrument([t for t in project_tools(pid,mid,provider) if t.name in project_review.READ_ONLY]+
@@ -822,6 +864,40 @@ async def respond(pid,mid):
             deliverables.save_findings(db,pid,mid,found)
         return found
     async def followup(reply):
+        if pid!=P.BOARD:          # the done-gate rounds and the second reviewer belong to the production order only
+            import werkstatt_stufe
+            import werkstatt_fertigbar
+            if state['gesagt']<werkstatt_fertigbar.RUNDEN:          # (in every turn. What the page "Fertigen" says of the parts just made, the agent hears before the owner reads its answer)
+                state['gesagt']+=1
+                turn.phase('checks','Prüft, ob es sich so fertigen lässt')
+                try:einwand=await asyncio.to_thread(werkstatt_fertigbar.einwand,pid,start_revision,state['gesagt']-1)
+                except Exception as exc:print('fertigbar:',type(exc).__name__,str(exc)[:300],file=sys.stderr);einwand=''
+                if einwand:
+                    turn.phase('CAD','Macht es fertigbar')
+                    return einwand
+                state['gesagt']=werkstatt_fertigbar.RUNDEN
+            if state['traegt']<3:          # (and does it hold? Every part that carries something is computed, before the answer is read: werkstatt_tragen)
+                import werkstatt_tragen
+                state['traegt']+=1
+                turn.phase('checks','Prüft, ob es hält')
+                try:einwand=await asyncio.to_thread(werkstatt_tragen.einwand,pid,start_revision,state['traegt']-1,turn.status)
+                except Exception as exc:print('tragen:',type(exc).__name__,str(exc)[:300],file=sys.stderr);einwand=''
+                if einwand:
+                    turn.phase('CAD','Macht es stabiler')
+                    return einwand
+                state['traegt']=3
+            if state['falle']<2:          # (and does it trouble the owner with something the agent has chosen itself? werkstatt_falle)
+                import werkstatt_falle
+                state['falle']+=1
+                turn.phase('checks','Liest seine Antwort gegen')
+                try:einwand=await asyncio.to_thread(werkstatt_falle.in_der_antwort,pid,reply)
+                except Exception as exc:print('falle:',type(exc).__name__,str(exc)[:300],file=sys.stderr);einwand=''
+                if einwand:
+                    state.update(gesagt=min(state['gesagt'],werkstatt_fertigbar.RUNDEN-2),traegt=min(state['traegt'],2))          # (what the user changes now is looked at once more)
+                    turn.phase('CAD','Löst es selbst')
+                    return einwand
+                state['falle']=2
+            if not werkstatt_stufe.production(pid,mid):return None
         with P.database() as db:
             applies,changed,blocked=project_turn.gate_applies(db,pid,mid,turn)
             gate=deliverables.check(db,pid,mid) if changed else None
@@ -851,6 +927,12 @@ async def respond(pid,mid):
             turn.note('review',dict(findings=len(found),open=sum(1 for f in found if f['status'] not in ('fixed','corrected','disputed')),
                                     items=[dict(id=f['id'],kind=f['kind'],severity=f['severity'],problem=f['problem'],status=f['status']) for f in found]))
         turn.end('done')
+        if pid!=P.BOARD:          # (what came out of the load test, in one sentence of its own)
+            try:
+                import werkstatt_fertigbar,werkstatt_tragen
+                geaendert=werkstatt_fertigbar.geaendert(pid,start_revision)
+                reply='\n\n'.join(x for x in (reply,werkstatt_tragen.satz(pid,geaendert) if geaendert else '') if x)
+            except Exception as exc:print('tragen satz:',type(exc).__name__,str(exc)[:300],file=sys.stderr)
         return project_turn.compose(reply,state['gate'] if state['gate'] and state['applies'] else None,found,wait)
     try:
         if provider=='codex':
@@ -878,11 +960,17 @@ async def respond(pid,mid):
                     if name=='WebFetch':fetches[block.id]=block.input.get('url')
                 elif getattr(block,'tool_use_id',None) in fetches and not getattr(block,'is_error',False):
                     with P.database() as db:deliverables.record_page(db,pid,fetches.pop(block.tool_use_id))
-        reply,session=await claude_session(prompt,instructions,tools,model=model,cwd=folder,watch=watch)
+        extra=None
+        if pid!=P.BOARD:          # Kelvin's MCP tools for PCBs, through the sealed box
+            try:
+                import werkstatt_platine
+                extra=werkstatt_platine.mcp_server(pid)
+            except Exception as exc:print('kelvin:',type(exc).__name__,str(exc)[:200],file=sys.stderr)
+        reply,session=await claude_session(prompt,instructions,tools,model=model,cwd=folder,watch=watch,extra=extra)
         while True:
             following=await followup(reply)
             if not following:break
-            reply,session=await claude_session(following,instructions,tools,model=model,cwd=folder,resume=session,watch=watch)
+            reply,session=await claude_session(following,instructions,tools,model=model,cwd=folder,resume=session,watch=watch,extra=extra)
         return finish(reply)
     except BaseException as exc:
         turn.end('stopped' if isinstance(exc,asyncio.CancelledError) else 'error')          # (12 Dec: cancelled only by the owner's STOP, project_queue.watched)
@@ -895,6 +983,8 @@ def run(pid,mid):
 
 
 if __name__=='__main__':
+    import werkstatt_rechenbuch
+    werkstatt_rechenbuch.fuer(sys.argv[1], alle=True)          # (every model this turn builds stands under "Rechnen", with the project's name)
     if len(sys.argv) == 4 and sys.argv[2] == '--worker':
         drain(sys.argv[1], respond, int(sys.argv[3]), worker_entry=Path(__file__).resolve())
     else:

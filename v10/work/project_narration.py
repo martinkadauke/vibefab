@@ -35,7 +35,12 @@ def whisper_window(movie, tmp, at, language, model):
     track = next((s for s in info['streams'] if s['codec_type']=='audio'),None)
     if track is None:
         return dict(result,status='no-audio')
-    if not model or not model.is_file() or not shutil.which('whisper-cli'):
+    try:          # the owner's local AI server transcribes when it is up (werkstatt_sprache)
+        import werkstatt_sprache as S
+        remote = S.gesund()
+    except ImportError:
+        S, remote = None, False
+    if not remote and (not model or not model.is_file() or not shutil.which('whisper-cli')):
         return dict(result,status='unavailable',
                     detail='Configure a local whisper.cpp model with CAD_WHISPER_MODEL and install whisper-cli.')
     wav = tmp/'clip.wav'
@@ -47,6 +52,18 @@ def whisper_window(movie, tmp, at, language, model):
             return dict(result,status='no-speech')
     # Whisper accepts two-letter codes. Its auto mode also handles an untagged movie.
     requested = language.replace('_','-').split('-')[0].lower() if language else 'auto'
+    if remote:
+        try:
+            segments,found = S.transkribieren(wav,requested,zeiten=True,timeout=180)
+            for s in segments:
+                result['segments'].append(dict(start=start+s['start'],end=min(end,start+s['end']),text=s['text']))
+            return dict(result,status='transcribed' if result['segments'] else 'no-speech',
+                        language=found,languageSource='requested' if language else 'audio detection')
+        except Exception as exc:
+            print('narration:',exc,flush=True)
+            result['segments']=[]
+            if not model or not model.is_file() or not shutil.which('whisper-cli'):
+                return dict(result,status='unavailable',detail='The speech service on the local AI server did not answer.')
     out = tmp/'words'
     subprocess.run(['whisper-cli','-m',str(model),'-f',str(wav),'-l',requested,'-oj','-of',str(out)],
                    check=True,capture_output=True,timeout=180)

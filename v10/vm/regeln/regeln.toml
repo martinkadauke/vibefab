@@ -1,0 +1,1809 @@
+# vibemill – rule set. Every finding is a rule and matures: notiz -> pruefung -> automatik.
+# Fields: id, titel, bereich, stufe (today in vibemill), ziel (where it should mature to), quelle (project),
+#         text (what applies and why), umsetzung (code places: "datei:merkmal"; required for pruefung/automatik),
+#         gegenprobe (true = vibemill/gegenprobe.py has a case that builds in the violation).
+# Check:  uv run vibemill regeln --pruefen   (every ID of stage pruefung/automatik must appear in the named code)
+# Areas: M machine/firmware · S Makera Studio · N network · F FreeCAD headless · K design for milling
+#        H holding/clamping · W tools/cutting values · P checking · A instructions · R computing/resources
+
+# ---------------------------------------------------------------- M Maschine / Firmware (Air, FW 1.0.8)
+[[regel]]
+id = "M01"
+titel = "M5 vor jedem M6"
+bereich = "M"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Firmware v1.0.8"
+text = "Werkzeugwechsel nur bei stehender Spindel. Der Postprozessor schreibt M5 vor jedes M6, der Prüfer meldet M6 bei laufender Spindel."
+umsetzung = ["vibemill/post_carvera.py:M01", "vibemill/pruefer.py:M01"]
+gegenprobe = true
+
+[[regel]]
+id = "M02"
+titel = "Jedes Werkzeug eigene T-Nummer; gleiche T = kein Wechsel, keine Längenmessung"
+bereich = "M"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Firmware ATCHandler.cpp"
+text = "M6 mit der gerade aktiven T tut nichts: kein Wechsel, keine Messung. Der neue Fräser würde mit der alten Länge fahren. Gültig sind T 1..999."
+umsetzung = ["vibemill/post_carvera.py:M02", "vibemill/pruefer.py:M02"]
+gegenprobe = true
+
+[[regel]]
+id = "M03"
+titel = "Nie F auf G0"
+bereich = "M"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Firmware Robot.cpp; modal: Firmware GcodeDispatch.cpp (XYZ/F ohne G → letzter G0–G3)"
+text = "F auf einem Eilgang stellt die Eilganggeschwindigkeit um, und das gilt weiter. F gehört nur auf G1/G2/G3. Modal (kleinere Dateien, kürzerer Upload; 40 MB = 35 min): F, G und unveränderte Achsen stehen nur, wenn sie sich ändern, aber nach jedem anderen Befehl wieder voll – der Werkzeugwechsel fährt mit eigenem G0/G1 und F (Firmware ATCHandler.cpp)."
+umsetzung = ["vibemill/post_carvera.py:M03", "vibemill/pruefer.py:M03"]
+gegenprobe = true
+
+[[regel]]
+id = "M04"
+titel = "Eilgang nur ab 1 mm über dem Material"
+bereich = "M"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb (FreeCAD-Adaptive verbindet auf Schnitttiefe mit G0)"
+text = "Der Postprozessor macht aus G0 unter Z+1 eine Vorschubbewegung. Der Prüfer verlangt mindestens 0,2 mm Abstand jedes Eilgangs zum simulierten Restmaterial."
+umsetzung = ["vibemill/post_carvera.py:M04", "vibemill/pruefer.py:M04"]
+gegenprobe = true
+
+[[regel]]
+id = "M05"
+titel = "Nur erlaubte G/M-Befehle"
+bereich = "M"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "Makera supported-codes + Firmware"
+text = "Erlaubt sind G0-G4, G17, G21, G28, G54, G90, G94, M3, M5, M6, M30, M321, M322. Vermeiden: G81-G83 (Bohrzyklen), G41/G42, G43, eigenes G92, M106/M107, M4 (nicht belegt), M7/M9 (ohne Wirkung)."
+umsetzung = ["vibemill/pruefer.py:M05"]
+gegenprobe = false
+
+[[regel]]
+id = "M06"
+titel = "Ende: M5, sicher hoch, G28 (Parkposition), M30"
+bereich = "M"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Firmware"
+text = "G28 ist auf der Air nur die Parkposition, keine Referenzfahrt. M30 tut nichts, deshalb steht M5 davor."
+umsetzung = ["vibemill/post_carvera.py:M06", "vibemill/pruefer.py:M06"]
+gegenprobe = false
+
+[[regel]]
+id = "M07"
+titel = "Grenzen: Spindel 3000..12000, XY ≤ 3000, Z ≤ 2000 mm/min"
+bereich = "M"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "config2.default + Makera-Tabellen"
+text = "Die Spindel kann 13000, Makeras Tabellen gehen bis 12000. Die Werte stammen aus der config, das Datenblatt nennt 4000 mm/min. Der Prüfer vergleicht Drehzahl und Vorschub mit den Werkzeugdaten der Vorgabe."
+umsetzung = ["vibemill/post_carvera.py:M07", "vibemill/pruefer.py:M07"]
+gegenprobe = true
+
+[[regel]]
+id = "M08"
+titel = "Laser: M321 … M3 … S0..1 auf jeder Brennzeile … M5, M322"
+bereich = "M"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Firmware Laser.cpp"
+text = "M321 fordert das Modul an, misst es ein und setzt G92 z−7, damit ist Programm-Z die Fläche, die scharf sein soll. Nach dem Einschalten steht S auf 1,0 (100 %), also S immer ausdrücklich setzen. M322 löscht alle G92."
+umsetzung = ["vibemill/post_carvera.py:M08", "vibemill/pruefer.py:M08"]
+gegenprobe = false
+
+[[regel]]
+id = "M10"
+titel = "Arbeitsraum: Teil (liegend) passt in 300 × 200 mm Verfahrweg, mit 3 mm Rand je Seite"
+bereich = "M"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "vibemill-Robustheitstest (Frontblech 321 mm lief 5 min ins Leere); Messingblende > 300"
+text = "Die Analyse lehnt größere Teile ab, bevor sie teuer rechnet. Längere Teile gehen nur in zwei Aufspannungen mit Passstiften, das liegt außerhalb des Kastens."
+umsetzung = ["vibemill/fc_analyse.py:M10"]
+gegenprobe = false
+
+[[regel]]
+id = "M09"
+titel = "Firmware der Air: geliefert mit 1.0.5, aktuell Version 1.0.8"
+bereich = "M"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Log eines Home-Assistant-Threads ('version = 1.0.5'); Makera-Studio-Log (Studio hat firmware.bin hochgeladen, danach 'version = 1.0.8')"
+text = """Alle Firmware-Regeln sind gegen 1.0.8 gelesen. Ändert sich die Version, gehören M01–M08 neu geprüft. Die Air hat kein Display, die Version gibt es nur über die TCP-Verbindung oder im Makera-Studio-Log. Ziel: vibemill liest sie aus dem Studio-Log, ohne sich zu verbinden (N01). Es kann auch eine Community-Firmware aufgespielt sein (für HTTP-Status gibt es nur eine Vorabversion), deshalb zählt neben der Nummer auch die Variante."""
+umsetzung = []
+gegenprobe = false
+
+# ---------------------------------------------------------------- S Makera Studio
+[[regel]]
+id = "S01"
+titel = "Werkzeugwechsel als 'T<n> M6' schreiben (T zuerst)"
+bereich = "S"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Makera-Studio-Log, Bisektion mit 9 Testdateien"
+text = "Bei 'M6 T2' liest Makera Studio die ganze Datei als leer: Bounds 0/0, keine Vorschau, kein Scan-Rechteck, Antaststelle falsch. Mit 'T2 M6' stimmen die Bounds. Der Firmware ist beides recht."
+umsetzung = ["vibemill/post_carvera.py:S01", "vibemill/pruefer.py:S01"]
+gegenprobe = true
+
+[[regel]]
+id = "S02"
+titel = "Auto Z Probe tastet bei Bahn-Minimum + Versatz an (Standard 5/5) und setzt dort Z0"
+bereich = "S"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Makera-Studio-Log: M495 X Y C D O5 F5 → G0 X+5 Y+5, G38.2, G10 L20 P0 Z0"
+text = "Die Antaststelle liegt bei (min X aller Bahnen + 5, min Y + 5) relativ zum Werkstück-Nullpunkt. Sie muss auf unbearbeitetem Brett liegen. Ziel: die Anleitung berechnet und zeichnet die Stelle selbst."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "S03"
+titel = "Die Haut ist überall gleich dick: Dicke an der Antaststelle − Schnitttiefe; Klebeband zählt nicht"
+bereich = "S"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Messung an der Maschine (dickste Ecke 18,52; Doppelklebeband hat eine Stärke)"
+text = "Die Schnitttiefe ist eine Ebene parallel zum Bett, die Unterseite liegt flach auf dem Band. Darum zählt nur die Dicke dort, wo angetastet wird. Abweichungen anderswo ändern nur, wie viel beim Planen abgeht. Das Band hebt alles gleich an und ist im Antasten schon drin."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "S04"
+titel = "Set Origin: Makera Studio schlägt Versatz 3/3 vor, vibemill-Dateien brauchen 0/0 (Anchor1)"
+bereich = "S"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Screenshot Machining Wizard"
+text = "Der Nullpunkt der vibemill-Dateien ist die Brettecke am L-Winkel. Bei 3/3 verschiebt sich alles um 3 mm, das passt meist noch, ist aber nicht das Geprüfte. Die Anleitung nennt 0/0 ausdrücklich."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "S05"
+titel = "Makera-Studio-Ablauf: Send to Machine, dann File Storage → gcodes → Datei → Select, dann Machining Wizard"
+bereich = "S"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb: Run nach Doppelklick-Öffnen scheiterte, Log '[ERROR] Filename cannot be empty'"
+text = """Öffnet man die .nc per Doppelklick vom PC und startet den Wizard gleich, lädt Studio die Datei zwar nach /sd/gcodes/ hoch, verliert beim Run aber den Dateinamen, und die Maschine tut nichts. Es funktioniert so: Datei auf der Maschine auswählen (File Storage → gcodes → Datei → Select), dann den Wizard. Die Schritte: Set Stock → Set Origin (Anchor1, Offset, Apply Settings, Auto-Scan Machining Area) → Auto Probe → Assist Options → Run. Die Knopfnamen stammen aus MakeraStudio.exe."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "S07"
+titel = "Auto Probe: nicht 'Recommended' klicken; der rote Punkt muss links unten im grünen Rechteck liegen"
+bereich = "S"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Messung an der Maschine: 'Recommended' trug 69,087 / 25,587 ein (Bahnmitte)"
+text = "'Recommended' legt die Antaststelle in die Mitte der Bahnen, also dorthin, wo niemand die Brettdicke gemessen hat. Die Haut ist auf die Antaststelle gerechnet (S02/S03). Richtig ist Relative to Path Origin mit 5 / 5. Kontrolle: roter Punkt knapp innen in der linken unteren Ecke des grünen Rechtecks."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "S08"
+titel = "Auto Workpiece Leveling bleibt aus"
+bereich = "S"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Leveling tastet ein Raster (Standard 5 × 5) und führt alle Tiefen der unebenen Oberfläche nach. Planen soll aber eine EBENE Fläche machen, und die Haut ist auf ein einziges Antasten gerechnet. Makera empfiehlt Leveling nur für sehr flache Schnitte (< 0,5 mm, Platinen, zweifarbige Gravierplatten)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "S09"
+titel = "Nach einem gescheiterten Start kann Scan/Antasten beim nächsten Run doppelt laufen"
+bereich = "S"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Erfahrung aus dem Betrieb (gepufferter M495 aus einem ersten Versuch)"
+text = "Studio puffert den M495-Befehl (Scan + Antasten) vor dem Start. Scheitert der Start, liegt er noch in der Maschine. Das ist harmlos, gehört aber in die Anleitung, damit es niemanden erschreckt."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "S06"
+titel = "Makera Studio stürzt beim Bahnen-Erzeugen mancher STEP ab"
+bereich = "S"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Erfahrung aus dem Betrieb: Absturz bei Toolpath, Dumps in %APPDATA%\\MakeraStudio\\dmp"
+text = "Die Ursache ist unbekannt. Genau dafür gibt es vibemill. Makera Studio dient nur noch zum Senden und Starten."
+umsetzung = []
+gegenprobe = false
+
+# ---------------------------------------------------------------- N Netz
+[[regel]]
+id = "N01"
+titel = "Die Air nimmt genau EINE TCP-Verbindung an (Port 2222)"
+bereich = "N"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Erfahrung aus dem Betrieb: Ein Status-Poller schoss die Makera-App ab"
+text = "Ist die Handy-App oder Makera Studio verbunden, wird jede weitere Verbindung angenommen und sofort zurückgesetzt. Der UDP-Rundruf 3333 verrät belegt/frei. vibemill verbindet sich nur zum Hochladen (N06): kurz, nur bei 'frei', ohne Starten oder Verfahren. Eine Fräse fährt nicht auf Zuruf."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "N02"
+titel = "Firmware ≥ 1.0 spricht ein Rahmenprotokoll (0x8668 … CRC16 … 0x55AA), kein Klartext"
+bereich = "N"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Dokumentation zum Carvera-Protokoll"
+text = """Wer Klartext schickt, bekommt nur 'Please use Controller version V0.9.12 or later'. Aufbau: [0x8668][Länge 2 B BE = 1+N+2][Art][Inhalt][CRC16 BE][0x55AA]. CRC16-CCITT/XMODEM über Länge + Art + Inhalt, Selbsttest crc16(b'123456789') = 0x31C3. Arten: 0xA1 Einzelzeichen ('?' Status), 0xA2 Mehrzeichen ('version'), 0xB0 Datei; Antworten 0x81 Status, 0x82 Diagnose, 0x90 Meldung. Klartext-Werkzeuge wie carve-control gelten für den älteren Carvera, nicht für die Air."""
+umsetzung = []
+gegenprobe = false
+
+# ---------------------------------------------------------------- F FreeCAD 1.1.3 headless
+[[regel]]
+id = "F01"
+titel = "FreeCAD-CAM-Adaptive ist nicht deterministisch → nur Offset/ZigZag-Taschen"
+bereich = "F"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb: Adaptive2d lieferte bei gleicher Eingabe andere Verbindungswege"
+text = "Auch PocketShape ist ohne kanonische Sortierung (F02) nicht wiederholbar. Ein fester PYTHONHASHSEED half bei Pocket nicht, mit Adaptive wurde er nie getestet. Der Generator nutzt nur PocketShape mit Offset oder ZigZag, und erst die Sortierung macht 4× byte-gleich."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F02"
+titel = "Taschen-Schleifen kommen in wechselnder Reihenfolge → Züge kanonisch sortieren"
+bereich = "F"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb, cam_job.ordnen()"
+text = "Jede Bewegung bekommt ausdrücklich X/Y/Z. Die Züge werden sortiert: flach vor tief, kleine vor großer Schleife, dann Startpunkt. Doppelte Rückzüge fallen weg. Ein Rückzug G0 Z5 muss eindeutig einem Zug zugeordnet werden, im Rucksack stand er mal am Ende des einen, mal am Anfang des nächsten. Danach müssen N Neuerzeugungen byte-gleich sein (P02)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F03"
+titel = "freecadcmd ignoriert die CAM-Genauigkeit → Path.Area.setDefaultParams(Accuracy=0.001, Deflection=0.001)"
+bereich = "F"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Messung an einem Planetengetriebe (bis 0,04 mm Fehler an Zahnflanken)"
+text = "Die Einstellung greift nur in InitGui. Sie muss vor dem Anlegen der Operationen gesetzt werden."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F04"
+titel = "Vorschub als Text ('800 mm/min'); eine bloße Zahl ist mm/s"
+bereich = "F"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Machbarkeitstest (PoC)"
+text = "Die Bahnen liefern F in mm/s. Der Generator rechnet in mm/min um und prüft gegen den Werkzeughalter."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F05"
+titel = "Headless mit mehreren Werkzeughaltern: findToolController wirft UnboundLocalError"
+bereich = "F"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "PathUtils.findToolController auf den ersten Halter patchen, jede Operation mit parentJob=job anlegen und ihr den Halter ausdrücklich geben. Danach hatten im Rucksack alle sieben Operationen Bahnen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F06"
+titel = "Tags.Create lässt die Basis-Kontur im Job: doppelt geschnitten, einmal ohne Stege"
+bereich = "F"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Machbarkeitstest (PoC)"
+text = "vibemill nutzt keine Stege, sondern die Haut (H01). Werden Stege einmal nötig, muss die Basis-Kontur aus job.Operations entfernt werden."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F07"
+titel = "Headless doc.save löscht GuiDocument.xml (Farben, Sichtbarkeit)"
+bereich = "F"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Bilder und eine farbige FCStd entstehen nur in einer EIGENEN GUI-Instanz (FREECAD_USER_HOME im Scratchpad), nie in der geteilten MCP-GUI. Die hängt bei schwerer Last für alle Sitzungen ('GUI dispatch gave up after 90.0s'). Wird eine headless gespeicherte Datei geöffnet, kamen die Bilder einmal weiß heraus (Kamera-Thread), sicherer ist die Ansicht in einem frischen Dokument. Vor der Übernahme in die Anleitung prüfen, dass ein Bild nicht einfarbig ist."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F08"
+titel = "Rohteil reicht bis Z0, auch wenn die Teile nach dem Planen tiefer beginnen (ExtZpos)"
+bereich = "F"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Job.Stock leitet sich aus dem Modell ab. Liegt die Modell-Oberseite bei −1,5, endet das Rohteil sonst bei −1,5 und der Simulator zeigt Unsinn."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F09"
+titel = "ZigZag-Taschen: ZigZagAngle = 0 heißt Bahnen in X"
+bereich = "F"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb beim Planen"
+text = "PocketShape setzt beim Anlegen 45°. Zum Planen längs der Faser 0 setzen, wenn die Faser in X liegt."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F10"
+titel = "Shape.BoundBox ist bei Freiformflächen zu groß → optimalBoundingBox oder Schnitte"
+bereich = "F"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "FreeCAD-MCP-Dokumentation; Erfahrung aus dem Betrieb (B-Spline-Flächen)"
+text = "Maße nie aus face.BoundBox. Ebenen erkennt man an Surface.TypeId == Part::GeomPlane und der Normale."
+umsetzung = ["vibemill/fc_analyse.py:F10"]
+gegenprobe = false
+
+[[regel]]
+id = "F11"
+titel = "Makeras offizieller FreeCAD-Post (makera_legacy_post.py) ist fehlerhaft → eigener Post"
+bereich = "F"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Code-Durchsicht: fehlendes global in parse(), args.inches ohne Option"
+text = "vibemill schreibt G-Code nur mit vibemill/post_carvera.py. In der Anleitung steht: nicht aus FreeCAD exportieren."
+umsetzung = ["vibemill/post_carvera.py:F11"]
+gegenprobe = false
+
+[[regel]]
+id = "F12"
+titel = "Engrave gibt manche B-Splines als EIN G2/G3 aus, ungeprüft"
+bereich = "F"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Messung an einem Planetengetriebe"
+text = "Textkanten vorher in Linien und Bögen umwandeln. Der Postprozessor prüft jeden Bogen auf gleichen Radius an Anfang und Ende."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F13"
+titel = "Unterprozesse aus einem MCP-Server immer mit stdin = DEVNULL starten"
+bereich = "F"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "vibemill-Test: status über MCP hing 120 s in freecadcmd"
+text = "Der MCP-Server spricht über stdin/stdout mit Claude. Ein Unterprozess wie freecadcmd erbt sonst diese Leitung, hängt daran oder verschluckt Nachrichten. Gilt für jeden subprocess-Aufruf in vibemill."
+umsetzung = ["vibemill/pfade.py:F13"]
+gegenprobe = false
+
+# ---------------------------------------------------------------- K design for milling
+[[regel]]
+id = "K01"
+titel = "Innenecken bekommen den Fräserradius"
+bereich = "K"
+stufe = "pruefung"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb (Pixelfigur, Augen r 1, Beine r 1,6)"
+text = "Ein runder Fräser kann keine scharfe Innenecke. Der Befund nennt die Radien je Werkzeug. Der Prüfer rechnet die Hohlkehle als erreichbar (graue Öffnung, P04) und meldet sie nicht als Restmaterial. Am besten konstruiert man Täler und Innenecken gleich mit Fräserradius + 0,1 (Rucksack: 1,1 mm beim 2-mm-Fräser, per makeOffset2D(−r) und dann (+r)). Dann zeigt das Modell genau, was gefräst wird."
+umsetzung = ["vibemill/pruefer.py:K01", "vibemill/fc_analyse.py:K01"]
+gegenprobe = false
+
+[[regel]]
+id = "K02"
+titel = "Lücken und Schlitze: Breite ≥ Fräser-Ø + 0,4, Tiefe ≤ Schneidenlänge − 1"
+bereich = "K"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb: Beinlücke 3,0 < 3,175; bei 75 % nur 2,25 und der 2-mm-Fräser reicht nur 11 mm tief"
+text = "Die Analyse misst die engsten Lücken je Stufe und sagt, welcher Kit-Fräser bis zu welcher Tiefe hineinpasst. Passt keiner, wird abgelehnt oder eine Änderung vorgeschlagen (Lücke breiter, Teil größer)."
+umsetzung = ["vibemill/fc_analyse.py:K02"]
+gegenprobe = false
+
+[[regel]]
+id = "K03"
+titel = "Formschrägen (Entformung) sind fürs Fräsen sinnlos → gerade Wände am Nennmaß"
+bereich = "K"
+stufe = "pruefung"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb: 1,5° an allen Wänden, 10° in den Augen"
+text = "Die Analyse erkennt schräge Wände und meldet ihren Winkel. Gefräst wird mit senkrechten Wänden am größten Umriss (Rückseite), der Befund sagt das ausdrücklich."
+umsetzung = ["vibemill/fc_analyse.py:K03"]
+gegenprobe = false
+
+[[regel]]
+id = "K04"
+titel = "Hinterschnitte von oben → ablehnen (3 Achsen, eine Aufspannung)"
+bereich = "K"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "vibemill-Kasten"
+text = "Jede Fläche, deren Normale nach unten zeigt (n·z < −0,01) und die nicht auf der Unterseite liegt, ist von oben nicht erreichbar."
+umsetzung = ["vibemill/fc_analyse.py:K04"]
+gegenprobe = false
+
+[[regel]]
+id = "K05"
+titel = "Dünne Merkmale längs zur Faser legen"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb: 2,7-mm-Beine aus Fichte"
+text = "Quer zur Faser brechen dünne Beine, Stege und Zapfen leicht ab. Die Faserrichtung muss im Auftrag stehen, Ziel: die Lage danach wählen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K06"
+titel = "Abstand zwischen Teilen: < 2·Ø (Bahnen überlappen) oder Restwand ≥ 2 mm, nichts dazwischen"
+bereich = "K"
+stufe = "pruefung"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb: bei 6 mm Luft blieben 0,2-mm-Splitter stehen, bei 5 mm nicht"
+text = "Haarfeine Splitter brechen beim Fräsen ab und fliegen. Der Prüfer meldet stehenden Abfall dünner als 2 mm, Hohlkehlen ausgenommen."
+umsetzung = ["vibemill/pruefer.py:K06"]
+gegenprobe = false
+
+[[regel]]
+id = "K07"
+titel = "Teildicke = Brettdicke − Planen; Proportionen ändern sich"
+bereich = "K"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Messung am Werkstück: 20 mm Entwurf, Brett 18,32, nach Planen 16,8"
+text = "Der Befund und die Anleitung nennen die echte Dicke. Merkmale, die an der Rückseite hängen (bündige Arme), bleiben bündig."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K08"
+titel = "Skalieren ändert die Lückenbreiten: K02 nach jedem Skalieren neu prüfen"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb: Makera-Projekt mit 75 % → Beinlücken 2,25 mm"
+text = "analysiere mit Maßstab rechnen lassen, nicht schätzen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K09"
+titel = "Eingabe v0: STEP mit genau einem gültigen Volumenkörper"
+bereich = "K"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "vibemill-Kasten (ARCHITEKTUR.md)"
+text = "STL/Netze, Baugruppen und ungültige Körper lehnt die Analyse ab. Ziel später: STL in den Kasten holen (Netz → Körper oder Höhenfeld)."
+umsetzung = ["vibemill/fc_analyse.py:K09"]
+gegenprobe = false
+
+[[regel]]
+id = "K10"
+titel = "Nur 2,5D: Flächen mit wechselnder Neigung (Rundungen, Reliefs) → ablehnen"
+bereich = "K"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "vibemill-Kasten (Kit ohne Kugelfräser, OpenCamLib fehlt)"
+text = "Erlaubt sind waagrechte Ebenen und Wände mit fester Neigung: senkrecht, Formschräge, Fase (K11), auch runde senkrechte Wände. Ändert sich die Neigung innerhalb einer Fläche um mehr als 0,02 (n·z), ist es Freiform. Ein Stufenrelief aus Terrassen wie beim Rucksack-Anhänger (−0,7 / −1,4 / −2,1) ist 2,5D und geht mit dem Flachfräser."
+umsetzung = ["vibemill/fc_analyse.py:K10"]
+gegenprobe = false
+
+# ---------------------------------------------------------------- H Halten / Aufspannen
+[[regel]]
+id = "H01"
+titel = "Halten über eine 0,5-mm-Haut statt Durchfräsen"
+bereich = "H"
+stufe = "pruefung"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb (Frage, ob die Teile beim Fräsen herumfliegen)"
+text = "Das Ausschneiden endet 0,5 mm über der Brettunterseite. Alle Teile hängen bis zum Schluss am Brett und werden danach herausgedrückt, die Hautreste kommen mit Cutter und Schleifpapier weg. Der Prüfer verlangt: tiefster Punkt ≥ Sollhaut (durch_z)."
+umsetzung = ["vibemill/pruefer.py:H01"]
+gegenprobe = true
+
+[[regel]]
+id = "H02"
+titel = "Dickenfenster gilt an der Antaststelle (S02/S03)"
+bereich = "H"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Fenster = Schnitttiefe + 0,3 … Schnitttiefe + 0,8 (Haut 0,3-0,8 mm). Die Anleitung rechnet es aus der Brettdicke im Auftrag."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H03"
+titel = "Doppelklebeband vollflächig, Streifen stoßend, nicht überlappend"
+bereich = "H"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Eine Überlappung ist eine 0,2-mm-Beule, auf der das Brett kippelt. Das Kit-Band ist 20 mm breit."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H04"
+titel = "Keine Pratzen bei Freifahrhöhe 5 mm"
+bereich = "H"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Pratzen und Schraubenköpfe stehen mehr als 5 mm über dem Holz, die Eilgänge würden sie treffen. Pratzen nur außerhalb aller Wege + Spannmutter-Radius (~10 mm) und nur unter 2 cm Materialstärke. Makera: dann hinten eine Beilage unter die Pratze legen (wiki.makera.com)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H05"
+titel = "L-Winkel an Anker 1, Nullpunkt = Brettecke, Bahnen ≥ 8 mm vom Winkel"
+bereich = "H"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Makera-Wiki, Erfahrung aus dem Betrieb"
+text = "Anker 2 = Anker 1 + (88,5; 45). Makera empfiehlt Abstand zum Winkel."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H06"
+titel = "MDF-Opferplatte (Kit, 2 mm) unterlegen, auch wenn der Fräser sie nie erreichen soll"
+bereich = "H"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Sie schützt das Bett, falls das Brett dünner ist als gemessen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H07"
+titel = "Laser: nichts darf höher als 5 mm über dem Werkstück stehen (Fokus)"
+bereich = "H"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Makera-Wiki toolkit"
+text = "Also keine Pratzen, keine Schraubenköpfe, und der L-Winkel muss niedriger sein."
+umsetzung = []
+gegenprobe = false
+
+# ---------------------------------------------------------------- W Werkzeuge / Schnittwerte
+[[regel]]
+id = "W01"
+titel = "Nur Fräser aus dem Bestand des Betreibers (daten/bestand.toml) mit Typdaten aus daten/fraeser.toml; das Kit hat keinen Kugelfräser"
+bereich = "W"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Recherche zum Air-Kit"
+text = "Für FREIFORM-Reliefs (Piratenschiff) bräuchte es einen Kugelfräser. Er ist nicht im Kit, darum stehen sie außerhalb des Kastens. Stufenreliefs gehen mit dem Flachfräser (K10)."
+umsetzung = ["vibemill/fc_analyse.py:W01"]
+gegenprobe = false
+
+[[regel]]
+id = "W02"
+titel = "Schnittwerte nach Makera-Tabelle Hartholz; Weichholz erlaubt doppelte Zustellung, vibemill nimmt die einfache"
+bereich = "W"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Makera speeds-and-feeds; Erfahrung aus dem Betrieb"
+text = "Die Reserve gilt, weil der 3,175er bis 18 mm tief schneidet. Widerspruch: Die Bibliothek sagt F500 für Weichholz mit 3,175×25, das Wiki F1000."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W03"
+titel = "Planen: 2 Durchgänge à 0,75 mm, Versatz 40 %, Zickzack längs zur Faser"
+bereich = "W"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb: Holzoberfläche nicht schön, 1–2 mm abtragen"
+text = "Der zweite Durchgang ist leicht und lässt die schönere Fläche. Die unschöne Seite kommt nach oben."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W04"
+titel = "Reihenfolge nach Werkzeug, so wenig Wechsel wie möglich; kleine Fräser für Feines am Ende"
+bereich = "W"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb: T2 (Planen, Arme, Ausschneiden) → T1 (Augen)"
+text = "Nach dem Ausschneiden hängen die Teile an Haut und Band. Ein 2-mm-Fräser drückt dann kaum, das ist unkritisch. Das gilt nur, solange die Haut steht; nach einem Freischnitt halten nur Haltestege sicher (H15)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W05"
+titel = "Verwechslungsgefahr 3,175 × 12 (Metall) ↔ 3,175 × 25 (Nichtmetall): Schnitttiefe je Werkzeug ≤ Schneidenlänge − 1"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Regel zur Bit-Auswahl für einen Job."
+text = "Beide Fräser haben 3,175 mm Ø. Mit dem 12er Spiralteil würde der glatte Schaft im 17,8 mm tiefen Schlitz reiben, das Holz verbrennen oder der Fräser brechen. Die Anleitung nennt das Erkennungsmerkmal: Der 3,175 × 25 liegt in einer GELBEN Dose ohne 'for Metal', der 3,175 × 12 in einer GRÜNEN Dose mit 'for Metal'; am Fräser selbst zeigt die Länge des Spiralteils den Unterschied. Ziel: Der Prüfer vergleicht die tiefste Bahn jedes Werkzeugs mit dessen Schneidenlänge aus daten/fraeser.toml."
+umsetzung = []
+gegenprobe = false
+
+# ---------------------------------------------------------------- P Prüfung
+[[regel]]
+id = "P01"
+titel = "Ein Prüfer zählt erst, wenn er absichtlich eingebaute Fehler findet"
+bereich = "P"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb: Im Machbarkeitstest gab es zuerst zwei Fehlalarme; ein Vorzeichenfehler wurde nur durch eine Gegenprobe gefunden."
+text = "Nach jeder Prüfer-Änderung läuft die Gegenprobe. Jede Regel mit gegenprobe = true hat dort ihren Fall."
+umsetzung = ["vibemill/gegenprobe.py:P01"]
+gegenprobe = false
+
+[[regel]]
+id = "P02"
+titel = "Jede Datei N-mal neu erzeugen, byte-gleich (Standard N = 4)"
+bereich = "P"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Erst wenn der Generator in vibemill liegt, wird das ein fester Schritt von 'erzeuge'."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "P03"
+titel = "Der Prüfer kennt nur G-Code und CAD-Soll, nicht das CAM"
+bereich = "P"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Die Sollvorgabe (*.pruefung.json) kommt aus der Geometrie, nie aus den Bahnen."
+umsetzung = ["vibemill/pruefer.py:P03"]
+gegenprobe = false
+
+[[regel]]
+id = "P04"
+titel = "Hohlkehlen innerer Ecken sind kein Restmaterial (graue Öffnung mit r + 0,1)"
+bereich = "P"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Die erste Fassung meldete 54 Fehlalarme."
+text = "Erreichbar ist nur, was eine Fräserscheibe mit Radius r + 0,1 ganz überdeckt. Das ist strenger als echt, also gibt es keine Fehlalarme an Kehlen."
+umsetzung = ["vibemill/pruefer.py:P04"]
+gegenprobe = false
+
+[[regel]]
+id = "P05"
+titel = "Holz-Fassung gegen das CAD abgleichen, jede Abweichung begründet"
+bereich = "P"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Die Silhouette weicht nur um 7,2 mm² ab (Beinlücken)."
+text = "Schnitte durch das CAD bei bestimmten Tiefen gegen die gefräste Fassung prüfen, die Differenzfläche muss der gewollten Änderung entsprechen."
+umsetzung = []
+gegenprobe = false
+
+# ---------------------------------------------------------------- A Anleitung
+[[regel]]
+id = "A01"
+titel = "Pflichtteile der Anleitung"
+bereich = "A"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Dateien mit Dauer, Was anders ist als im CAD, Das brauchst du, Messen (an der Antaststelle, Fenster), Aufspannen, Start in Makera Studio, Ablauf je Werkzeug mit Dauer, Notfall, Herauslösen und Nacharbeit, Prüfbericht. Deutsch, für Anfänger."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A02"
+titel = "Immer auch einen Luftlauf (+25 mm, fräst nichts) erzeugen"
+bereich = "A"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Damit übt man Ablauf und Wechsel. Der Prüfer verlangt, dass der tiefste Punkt ≥ Versatz + Schnitttiefe ist."
+umsetzung = ["vibemill/post_carvera.py:A02", "vibemill/pruefer.py:A02"]
+gegenprobe = false
+
+[[regel]]
+id = "A03"
+titel = "Messschieber auf mm stellen; drei Nachkommastellen = Zoll-Verdacht"
+bereich = "A"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Carvera-Lochwand: Abgelesen wurde 0,330, gemeint waren 8,38 mm."
+text = "Gehört in jede Mess-Anweisung. Ziel: Eingaben wie die Brettdicke auf Plausibilität prüfen. Drei Nachkommastellen oder ein Wert, der etwa 25,4-mal zu klein ist, lösen eine Rückfrage aus."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A04"
+titel = "Neue Fassung = neuer Ordner -vN; alte bekommt VERALTET.md; SHA256 aller .nc"
+bereich = "A"
+stufe = "pruefung"
+ziel = "automatik"
+quelle = "Wechsel von Version 1 auf Version 2."
+text = "Sonst fräst jemand versehentlich die alte Datei. `vibemill bereit` lehnt einen Ordner mit VERALTET.md ab; die SHA-256 jeder .nc steht in auftrag.json."
+umsetzung = ["vibemill/bereit.py:A04"]
+gegenprobe = false
+
+[[regel]]
+id = "A05"
+titel = "Fräser-Tabelle mit Erkennungsmerkmal, Kragen-Prüfung und Kragen-Setzen"
+bereich = "A"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Regel zum Setzen eines Kragens."
+text = """Je Abfrage (T-Nummer): Name, Ø × Schneidenlänge, woran man ihn erkennt, wofür, wie lange. Jeder Fräser braucht einen Kragen, dahinter ~12 mm glatter Schaft für die Spannzange. Setzen mit dem 'Bit Collar Installer': vordere Kappe ab, hintere Druckschraube lösen, Kragen und Fräser (Spitze zur Kappe) einlegen, 3,175-Hülse dahinter, Kappe drauf, Druckschraube fest. Kragen sind wiederverwendbar, zum Abziehen nimmt man den Abzieh-Stift statt der Hülse. Die losen Kit-Fräser (2 × 12) haben oft keinen Kragen."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A06"
+titel = "Anleitung beschreibt, was man in jeder Phase SIEHT (und was am Ende herauskommt)"
+bereich = "A"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Regel zur Wahl zwischen Figuren und Negativen beim Anordnen."
+text = "Wer zuschaut, will beurteilen, ob es richtig läuft. Je Abschnitt: was der Fräser tut, wie es aussieht (Planen sieht aus, als würde alles weggefräst) und wie lange es dauert. Dazu ein Bild des Ergebnisses. Ziel: aus Auftrag und G-Code erzeugt."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A07"
+titel = "Ohne Luftlauf: zwei Kontrollen im Wizard + 'erste Minute beobachten' mit berechnetem Startpunkt"
+bereich = "A"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Regel zum Nicht-Luftlauf-Test."
+text = """Die zwei Kontrollen: grünes Rechteck (Toolpath Area) auf dem Brett, ohne den L-Winkel zu berühren; rotes Licht beim Scan auf dem Brett. Dann die erste Minute mit der Hand am Stop zusehen. Wohin der Fräser zuerst fährt und wie tief der erste Schnitt ist, lässt sich deterministisch aus dem G-Code ablesen und gehört in die Anleitung (Beispiel: links oben, 0,75 mm, Bahnen längs zur Faser)."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A08"
+titel = "Makera-Wiki lädt per JavaScript: WebFetch liefert nichts, im Browser lesen"
+bereich = "A"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "wiki.makera.com/en/Air/Manual/toolkit"
+text = "Für Recherchen zu Makera-Handgriffen (Kragen, Taster, L-Winkel) die Seite im Browser öffnen. Bilder ansehen, bevor man eine Richtung beschreibt."
+umsetzung = []
+gegenprobe = false
+
+# ================================================================ Addendum: first reading of all CNC threads
+# Source per rule: thread + timestamp from the observer excerpt (UTC). Prepared by reading helpers, checked by Claude.
+
+[[regel]]
+id = "N03"
+titel = "Rundruf (UDP 3333): nur ein ausdrückliches '0' heißt frei; unlesbar oder nichts gehört heißt NICHT frei"
+bereich = "N"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb; Messung mit vibemill (Rundruf am Laptop empfangen)"
+text = "Format 'CARVERA_AIR_12345,0.0.0.0,2222,<belegt>' etwa alle 1,5 s. Mit verbundener App stand 1 da. Ein verstümmeltes Feld (z. B. '1\\x00', strip() entfernt kein NUL) galt in der ersten Fassung als frei, das war fail-open. Der Rundruf kam nicht auf jedem Rechner an. Ein Python-Empfänger auf Port 3333 hörte z. B. 'CARVERA_AIR_18383,192.168.178.50,2222,0'. Die Fräse kann also eine neue Adresse bekommen; deshalb eine feste Adresse vergeben, IP und Port trotzdem aus dem Rundruf nehmen. `vibemill hochladen` (N06) verbindet nur bei '0'."
+umsetzung = ["vibemill/hochladen.py:N03"]
+gegenprobe = false
+
+[[regel]]
+id = "N04"
+titel = "'Verbindet nicht': alle anderen Programme/Geräte trennen, dann die Air aus- und einschalten"
+bereich = "N"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Wiederholtes Anklopfen gegen eine verbundene App kann den Verbindungsteil der Firmware hängen lassen. Der Rundruf meldet dann weiter 'frei', geholfen hat nur ein Stromzyklus. Gehört als Hilfe-Abschnitt in die Anleitung. Die Ursache ist vermutet, der Ablauf beobachtet."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "N05"
+titel = "Statuszeile <Zustand|MPos|WPos|F|S|T|W|L|H|C|P>; P (Fortschritt) gibt es nur während eines Auftrags"
+bereich = "N"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "parseBracketAngle der offiziellen Software"
+text = "Felder: MPos/WPos X,Y,Z,A; F Vorschub ist/soll/Übersteuerung; S Spindel …, Spindeltemperatur, Netzteiltemperatur; T Werkzeug, Längenkorrektur, Zielwerkzeug; H Haltegrund; C Modell, Funktionen, Zoll (Positionen dann × 25,4), absolut; P Zeilen, Prozent, Sekunden. Ruhewerte: Spindel 23–25 °C, Netzteil 25–26 °C."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "N06"
+titel = "vibemill hochladen: nur nach BEREIT, nur bei 'frei' und Idle/Alarm, nur nach /sd/gcodes/<Mappe>/, MD5 auf der Karte prüfen, nie starten"
+bereich = "N"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Protokoll aus MakeraInc/CarveraController (src/Controller.py, XMODEM.py, makera.py)"
+text = """Bisher wurde jede Datei mit Makera Studio hochgeladen.
+Ablauf: Rundruf lesen (N03), verbinden, '?' muss Idle oder Alarm melden, 'mkdir /sd/gcodes/<Mappe> -e'. Je Datei zuerst 'download <pfad>' bis zur MD5 der Maschine, dann Abbruch: Ist sie gleich, liegt die Datei schon drauf. Sonst 'upload <pfad>' (Art 0xB0), MD5 (0xB1), die Maschine fragt die Übersicht (0xB2: Pakete, 8192 B je Paket) und dann Paket für Paket (0xB3), Ende 0xB4. Danach die MD5 erneut abfragen; sie muss gleich sein.
+Unkomprimiert: Makera Studio packt große Dateien mit QuickLZ (.lz) und die Firmware entpackt sie. Die offizielle Software schickt Dateien bis 4 KB immer roh, deshalb sollte das gehen. Es ist langsamer.
+Jede Datei kommt nach CNC/.fraes-history/hochgeladen.jsonl. Der Studio-Melder holt sich dort die SHA, weil Studio von solchen Dateien keine eigene Kopie hat. Starten, Nullpunkt und Antasten bleiben Handgriffe des Benutzers (N01).
+Jede Sitzung lädt den Job gleich nach BEREIT hoch, ohne zu fragen (Skill /fraesjob, Abschnitt 4b). Tests laufen gegen eine nachgebaute Firmware (tests/alles.py); an der echten Air ist es noch nicht ausprobiert."""
+umsetzung = ["vibemill/hochladen.py:N06"]
+gegenprobe = false
+
+[[regel]]
+id = "M11"
+titel = "Haltegründe in drei Gruppen: 1–16 ohne Rücksetzen (13 = Notaus), 21–26 mit Rücksetzen, 41 Strom aus/an"
+bereich = "M"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Carvera-Community-Firmware, src/libs/Kernel.h"
+text = "1–16 ohne Rücksetzen: 1 manuell, 2 Referenzfahrt fehlgeschlagen, 3 Antasten, 4 Kalibrierung, 5–8 Werkzeugwechsler, 9 Spindel überhitzt, 10 Softwareendschalter, 11 Haube offen, 12 Taster ungültig, 13 Notaus, 14 Netzteil überhitzt, 15 nicht referenziert, 16 Kollision. 21–26 mit Rücksetzen: harter Endschalter, Motorfehler X/Y/Z, Spindel blockiert, SD-Fehler. 41 Spindelalarm: Strom aus und an. Aus dem Quelltext gelesen, live gesehen nur 13 und 2. Ziel: Notfall-Tabelle in der Anleitung, gegen 1.0.8 neu prüfen (M09)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "M12"
+titel = "Nach Notaus/Neustart steht die Air im Alarm (Haltegrund 2) und braucht eine Referenzfahrt aus Makera Studio"
+bereich = "M"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Beobachtung an der Maschine: Alarm 13 → 2, Positionen 0."
+text = "Die Positionen stehen auf 0, der Alarm nach dem Einschalten ist erwartbar. Studio schickt für die Referenzfahrt '$H'. G28 ist keine Referenzfahrt (M06). Steht schon 'Referenzfahrt fehlgeschlagen' da, vorher prüfen, ob die Wege frei sind. An der Maschine gibt es kein Menü."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "M13"
+titel = "Die Maschine merkt sich eine aktive Werkzeugnummer (gesehen: T6). Beginnt die Datei mit derselben, gibt es keinen Wechsel und keine Messung"
+bereich = "M"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Messung an der Maschine ('|T:6,0.000,-1'); Antasten setzt M493.2 T-1 / T0."
+text = "Folge aus M02: Stimmt die erste T der Datei mit der gespeicherten überein, fährt der erste Fräser mit falscher Länge. Das Antasten im Wizard (Auto Z Probe mit Taster) setzt die aktive Nummer zurück, deshalb gilt S10: Auto Z Probe immer an. Ziel: Die Anleitung nennt das, und vibemill-Dateien beginnen nie mit T6."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "M14"
+titel = "Stromaufnahme verrät den Zustand: aus 0 W, Hochlauf ~14 s, Standby 20–25 W, Fräsen 60–65 W (Schwelle 45 W)"
+bereich = "M"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Messung an der Maschine"
+text = "Zwischen 38,5 W (höchster Standby-/Hochlaufwert) und 49,1 W (niedrigster Fräswert) lag ein einziger Messwert. Die Annahme 'Fräsen zieht Hunderte Watt' ist widerlegt. Während eines Auftrags hält Studio die einzige Verbindung, dann ist die Dose die einzige frische Zustandsquelle."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "M15"
+titel = "G4 P zählt in SEKUNDEN (P2000 = 33 min Warten)"
+bereich = "M"
+stufe = "pruefung"
+ziel = "automatik"
+quelle = "Fehlerart im Vergleichstest; Firmware-Recherche"
+text = "Der Postprozessor schreibt nach M3 'G4 P2' (2 s Hochlauf). Der Prüfer lehnt P außerhalb 0,1..10 ab. Die Einheit ist aus der Firmware gelesen, an der Maschine nicht gemessen."
+umsetzung = ["vibemill/pruefer.py:M15"]
+gegenprobe = true
+
+[[regel]]
+id = "M16"
+titel = "Verfahrweg im G-Code prüfen (Werkstück-Nullpunkt Anchor1 liegt bei Maschinen-X/Y ≈ −289 / −201)"
+bereich = "M"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Fehlerart 'außerhalb des Verfahrwegs'; Log 'G10L2P0X-289.032Y-201.304'"
+text = "M10 prüft nur, ob das Teil passt, nicht ob jede Bewegung im Verfahrweg bleibt. Ziel: Der Prüfer kennt die Maschinengrenzen in Werkstückkoordinaten und meldet jede Bewegung außerhalb."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "M17"
+titel = "Keine A/B/C-Achse im G-Code (4. Achse liegt außerhalb des Kastens)"
+bereich = "M"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "Kaufberatung (Modul Ø 92 × 200, Harmonic Drive, K02-50); Bundle 'Laser + 4th Axis Bundle'"
+text = "Die Werkstatt hat die 4. Achse. Bis vibemill sie kann, lehnt der Prüfer jedes A/B/C-Wort ab."
+umsetzung = ["vibemill/pruefer.py:M17"]
+gegenprobe = true
+
+[[regel]]
+id = "M18"
+titel = "Genauigkeit der Air nach Einstellen ±0,1 mm; Passungen nur mit Testcoupon"
+bereich = "M"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Kaufberatung (einzige gemessene Angabe; Herstellerwerte widersprechen sich)"
+text = "Ziel: Die Analyse meldet Spiele und Passungen unter 0,2 mm als 'nur mit Coupon'. Bohrungen für Passstifte mit Untermaß fräsen und reiben."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "M19"
+titel = "Der Bewegungsplaner hält nur 32 Blöcke voraus: sehr feine Kurvenzerlegung bei Holz-Vorschub kann bremsen"
+bereich = "M"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Kaufberatung"
+text = "Bei Messing-Vorschub (F300) unkritisch. Bei F1000 und Deflection 0,001 (F03) entstehen viele winzige G1-Stücke, dann bremst die Maschine womöglich und das Holz brennt. Abgeleitet, nicht gemessen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "M20"
+titel = "Werkzeugwechsel ist manuell: Die Maschine hält an und wartet, ein Mensch muss da sein"
+bereich = "M"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Kaufberatung (ATC-Nachrüstung kostet X-Weg)"
+text = "Ein zweiter Grund für W04 (wenige Wechsel). Die Zahl der M6 im G-Code muss der Zahl der Wechsel in der Anleitung entsprechen. Wird eine inoffizielle ATC-Nachrüstung eingebaut, stimmt der Verfahrweg (M10) nicht mehr."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "M21"
+titel = "Schneiden nur bei laufender Spindel; Eintauchen nur mit Eintauchvorschub"
+bereich = "M"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "Fehlerarten im Vergleichstest"
+text = "Der Prüfer meldet G1/G2/G3 ohne aktives M3 und senkrechtes Eintauchen schneller als fz. Eilgänge mit S0 im Laser sind normal. Die Tiefe je Eintauchen (ΔZ ≤ ap) prüft er noch nicht."
+umsetzung = ["vibemill/pruefer.py:M21"]
+gegenprobe = true
+
+[[regel]]
+id = "S10"
+titel = "Auto Z Probe (Taster) immer an"
+bereich = "S"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb (M13)"
+text = "Das Antasten setzt Z0 an der Antaststelle (S02) und die aktive Werkzeugnummer zurück. Ohne Antasten gilt ein altes Z0, und die erste Werkzeugabfrage kann ausbleiben (M13)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F14"
+titel = "makeOffset2D scheitert an B-Splines mit vielen Polen: Kontur vorher als Polygonzug (0,2 mm) aufbauen"
+bereich = "F"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb (291-Pol-Spline)"
+text = "Gilt für jede Versatz-Rechnung in vibemill: Lücken weiten, Täler runden, Taschen. Ziel: Der Generator zerlegt Splines vor dem Versatz und prüft das Ergebnis."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F15"
+titel = "Boolesche Schnitte mit vielen Werkzeugen auf einmal können den Körper still zerstören: einzeln schneiden, nach jedem Schritt prüfen"
+bereich = "F"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Kaufberatung (Gravur-Platte)"
+text = "Nach jedem Boolean: isValid(), genau ein Körper, 0 < V_neu < V_alt. Bei fuse-Ergebnissen removeSplitter nur auf einer Kopie (die Funktion beschädigt das Original)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "F16"
+titel = "Der Bogen-Fitter von FreeCAD 1.1 ist alt (ersetzt in 26.3); ein Versionswechsel ändert jede Referenz"
+bereich = "F"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Kaufberatung"
+text = "Deshalb ist FreeCAD auf 1.1.3 gepinnt und 'status' meldet die gefundene Version. Mit SplitArcs = True entstehen nur G1, das wäre ein Ausweg für F12."
+umsetzung = ["vibemill/pfade.py:F16"]
+gegenprobe = false
+
+[[regel]]
+id = "F17"
+titel = "CAM-Wahl: FreeCAD (installiert, MCP). Mastercam Learning Edition gibt keinen G-Code aus und hängt an Dialogen"
+bereich = "F"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Kaufberatung; Vergleichstest der CAD-Werkzeuge (FreeCAD, mit MCP-Anbindung)"
+text = "In der Mastercam LE ist Ausgeben (PostAllOperations) und 'Run Add-In' gesperrt. Die NET-Script-REST-API wechselt den Port. Eine gesperrte Funktion öffnet einen modalen Dialog, danach kommt keine Antwort mehr. Bahnen auslesen und selbst posten würde die Lizenz umgehen. Mastercam taugt höchstens zum Vergleich. Ein Fremd-Prüfer (mastercam-mcp) fand 4 von 9 eingebauten Fehlern und brachte 218 Fehlalarme."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K11"
+titel = "45°-Flächen bis 1,5 mm Höhe sind Fasen bzw. 90°-Senkungen (Fasenfräser 90°), keine Formschrägen"
+bereich = "K"
+stufe = "pruefung"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb (Fase an Kontur und Loch; 4 Senkungen Ø3,2 auf Ø6)"
+text = "Korrigiert K03: Früher hätte die Analyse jede Fase senkrecht weggefräst und aus jeder Senkung einen Ø6-Durchbruch gemacht. Erkannt werden 45° ± 1,5° bis zur Schneidenhöhe des Fasenfräsers. Andere Werkzeugwinkel, etwa eine 95°-V-Nut (47,5°) oder Stichel 30°, fehlen noch."
+umsetzung = ["vibemill/fc_analyse.py:K11"]
+gegenprobe = false
+
+[[regel]]
+id = "K12"
+titel = "Gravur: schmalste Strichbreite ≥ Stichelbreite in Solltiefe (Spitze + 2·t·tan(α/2))"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb (Striche 0,24–0,28 mm bei 2,3 mm Schrifthöhe)"
+text = "Der Kit-Stichel 30° mit Spitze 0,3 ist schon an der Oberfläche zu breit und bei 0,3 mm Tiefe etwa 0,46 mm. Feine Gravur erst nach einer Probegravur freigeben (A12). Ziel: Gravur rastern, kleinste Strichbreite messen, mit dem gewählten Stichel vergleichen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K13"
+titel = "Gebogene Blechteile kommen als Abwicklung: flacher STEP + DXF R12 mit einer Ebene je Bearbeitung"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Ebenen: KONTUR, DURCHBRUCH, SENKUNG, NUT_MITTE, NUT_MUND, GRAVUR (GRAVUR nur in der privaten Fassung). Prüfung beim Einlesen: alle Konturen geschlossen, nur bekannte Ebenen, Fläche gleich dem Modell, Zahl und Lage der Durchbrüche gegen das Soll. Der gebogene 3D-Körper selbst fällt durch K10. Ziel: DXF als zweite Eingabe neben STEP (K09)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K14"
+titel = "Geschlossene Hohlräume (mehr als eine Hülle) sind aus einem Block nicht fräsbar"
+bereich = "K"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "Kaufberatung"
+text = "Die Analyse lehnt mit dem Vorschlag ab: Hohlraum nach unten öffnen und einen eigenen Deckel vorsehen."
+umsetzung = ["vibemill/fc_analyse.py:K14"]
+gegenprobe = false
+
+[[regel]]
+id = "K15"
+titel = "Lange Teile schräg in XY legen geht nur ohne dünne Merkmale (sonst quer zur Faser)"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Kaufberatung (290 × 15 unter 20° → 277 × 113)"
+text = "Ziel: kleinste gedrehte Hüllbox gegen den Verfahrweg (M10) prüfen, aber nur, wenn K05 (Faser) nicht verletzt ist und das Planen längs der Faser (W03) noch geht."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K16"
+titel = "Biegen per V-Nut: Nutwinkel = 180° − Biegewinkel, Reststeg 0,5–1,0 mm, Nut auf der Biege-Innenseite"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb (95°-Nut für 85°-Kante, 2-mm-Messing)"
+text = "Eine Fräse kann nicht kanten. Mit der Nut liegt die Kante auf ±0,05, und der Winkel stellt sich ein, wenn die Flanken aneinanderliegen. Reststeg = Dicke an der Antaststelle − Nuttiefe (wie S03). Der Wert 0,5 ist Platzhalter bis zur Biegeprobe. Danach Schraubstock und Kante verlöten. Der Kit-Fasenfräser 90° schafft 95° nur mit versetzten Bahnen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K17"
+titel = "Durchbrüche halten Abstand zur Biegelinie: ≥ 2,5 × Blechdicke + Innenradius"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb (≥ 9,07 mm vom Nutmund)"
+text = "Löcher in der Biegezone verziehen sich. Ob die Faustregel auch bei V-Nut-Biegung gilt, ist ungeprüft."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K18"
+titel = "Walzrichtung zählt wie die Holzfaser: Biegekante quer dazu"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb"
+text = "Ein Blechauftrag braucht die Walzrichtung, so wie K05 die Faserrichtung. Blech möglichst schon gebürstet (Korn 240) und foliert bestellen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K19"
+titel = "Gewinde in dünnem Material: mindestens 4 Gänge (Dicke / Steigung), sonst Gewindeeinsatz"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb"
+text = "M3 hat 0,5 mm Steigung: 1 mm Blech ergibt 2 Gänge (zu wenig), 2 mm ergibt 4 (knapp), 3 mm ergibt 6. Die Air fräst nur das Kernloch, das Gewinde ist Handarbeit für die Anleitung. Makera bietet Gewindefräser (Thread Milling Bit 1/8″, je Größe M1–M5), die Air kann Gewinde also auch selbst fräsen; in vibemill ist das noch nicht erprobt (W18). Bis dahin bleibt Handarbeit der Normalfall."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H08"
+titel = "Teile länger als der Verfahrweg: Blech auf Teil + Rand zuschneiden, Trägerplatte nur so groß, für die zweite Aufspannung um 180° drehen; alles Passkritische in die erste"
+bereich = "H"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Erfahrung aus dem Betrieb (Blende 328,14 mm → 266,2 + 71,2 mm). Die Carvera Air kann keine 360 × 210 mm."
+text = """Liegt außerhalb des Kastens (M10). Die Fräsermitte erreicht ab Anchor1 nur X −12,97 … 289,03 und Y −10,7 … 201,3 (ControllerConfig.txt der Maschine).
+Verworfen: eine Trägerplatte für das ganze Blech (etwa 360 × 210), die seitlich über das Bett ragt und nach dem ersten Teil um 60 mm versetzt wird. So eine Platte passt nicht in die Air.
+Stattdessen das Blech vorher auf das Teil plus Rand zuschneiden (Messingblende etwa 105 × 335), die Trägerplatte nur so groß machen und für die zweite Aufspannung um 180° drehen.
+Weiter gilt:
+- Blech mit Malerkrepp + Sekundenkleber auf die Platte (H09).
+- Passstifte Ø 4 × 20 (daten/spannmittel.toml) im Bett; 12 mm stecken in Platte + Blech, 8 mm im Bett.
+- Den Nullpunkt der zweiten Aufspannung findet der 3D-Taster („Bore/Pocket“) an einem Referenzloch Ø 10 im Abfallrand.
+Offen: die Innenlänge der Air von Wand zu Wand (noch nicht gemessen) und wie die Platte aufs Bett geschraubt wird (Lochraster, Bettdicke, H14). Die Alternative bleibt, das Teil zu teilen."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H09"
+titel = "Dünnes Metallblech: Malerkrepp + Sekundenkleber auf eine Trägerplatte, keine Haltestege, Lösen mit Aceton"
+bereich = "H"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Metall-CAM und Kaufberatung"
+text = "Ein eigenes Spannprinzip neben H01 (Haut, Holz). Krepp mindestens 48 mm breit, Aktivator-Spray, Unterlage 10 mm MDF/HDF (daten/spannmittel.toml: traegerplatte_mdf_10, noch nicht gekauft). Beim Durchfräsen geht der Fräser 0,15 mm in die Platte; ausgefräste Teile bleiben kleben, darum keine Haltestege. Vor der Gravur gleicht eine Höhenkarte die Unebenheit der Platte aus. An der Air noch nicht getestet."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H10"
+titel = "Blech- und Brettdicke immer messen, nie die Nenndicke annehmen"
+bereich = "H"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Intercom CAD; Bügelmessschraube auf der Kaufliste; Maß 18,32 statt 18"
+text = "Die Dicke bestimmt Haut (S03), Reststeg (K16) und Bündigkeit. Der Auftrag verlangt den Messwert an der Antaststelle."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W06"
+titel = "Spannzange ab Werk 1/8\" (3,175); metrische Schäfte (3 mm) halten nicht. Werkzeugdaten brauchen ein Feld 'schaft'"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Kaufberatung; Bestellung: 6-mm-Spannzange, Seitenspanner, M5"
+text = "Viele Feinfräser haben 3-mm-Schäfte, etwa GARANT Ø0,6. Zusätzlich sind eine 6-mm-Zange und Seitenspanner vorhanden. Ob Seitenspanner unter der Freifahrhöhe bleiben (H04), ist ungemessen. Ob die Zange 6,0 oder 6,35 (1/4\") misst, ist ungeprüft; bestellt wurde Makera Spiral-O 6 × 22 mit 6-mm-Schaft. Vor dem ersten 6-mm-Fräser die Aufschrift der Zange ablesen: Ein 6-mm-Schaft in einer 1/4\"-Zange hält nicht."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W07"
+titel = "Metall liegt außerhalb des Holz-Kastens: Material ist Pflichtfeld, Nicht-Holz wird abgelehnt"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Kaufberatung; Metall-CAM; Erfahrung aus dem Betrieb"
+text = "Makeras Messing-Startwerte: 12000/min, F300, Eintauchen 100, ap 0,1 bei Ø2–3,175 und 0,05 bei Ø1–1,5. Damit sind 3 mm Messing etwa 30 Durchgänge. Zum Biegen nur CuZn37 (CW508L, Ms63, halbhart, eine Charge), bleihaltiges CuZn39Pb3 reißt. Edelstahl führt Makera für die Air nur 'mit Einschränkungen'. Alu am Messing korrodiert im Nassbereich. Im Katalog (daten/fraeser.toml) hat auch der Metall-Spiral-O bisher nur Hartholz-Werte. Für Metall ist er also noch nicht freigegeben."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W08"
+titel = "Metallteile brauchen Fräser außerhalb des Kits (Messingblende: 1,5-mm-Schlitze → Ø ≤ 1,1)"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Einkaufsliste; Erfahrung aus dem Betrieb"
+text = "Geplant: Ø2 und Ø1 einschneidig für Metall, Fase 90°, Stichel 30° mit Spitze 0,2 und 0,1, Ø0,2 für die Gravurprobe, alle Schaft 3,175 mit Makera-Kragen. Ziel: K02 meldet dann 'Zukauf Ø ≤ x nötig' statt still abzulehnen. Nach Abgleich mit dem Kit fallen Ø2 für Metall und Ø0,2 weg (Kit-Metallfräser 3,175 × 12 und Fase 90° reichen für Kontur, Fenster, Senkungen). Zu kaufen bleiben nur Spiral 'O' for Metal 1 × 3 (5 Stück) und Stichel for Metal 60° × 0,1; optional Stichel 30° × 0,1 (nur für Holz freigegeben, Probe auf dem Blech). Grund für Ø1: 1,5-mm-Gitterschlitze, Löcher Ø3,2/Ø3,5 und Fensterecken R 1,2 gehen mit 3,175 nicht."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "P06"
+titel = "Die simulierte Laserspur deckt die Sollfläche ganz und liegt nirgends daneben"
+bereich = "P"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "Messung: 100 % gedeckt, 0 Zellen daneben"
+text = "Ergänzt M08 (Befehlsfolge): Hier wird die Wirkung geprüft. Umgesetzt im Rucksack-Modus des Prüfers. Für den Teile-Modus fehlt Laser noch, darum noch ohne Gegenprobe-Fall in vibemill."
+umsetzung = ["vibemill/pruefer.py:P06"]
+gegenprobe = false
+
+[[regel]]
+id = "P07"
+titel = "Gegenprobe streng: Pflichtfall ohne greifendes Muster oder eine Kopie gleich dem Original zählt als NICHT GEFUNDEN"
+bereich = "P"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Der Fall mit alter Lochposition baute keinen Fehler mehr ein"
+text = "Nur echte Nicht-Anwendbarkeit (z. B. nur ein Werkzeug) darf auslassen. Pflichtfälle kommen aus regeln.toml (gegenprobe = true)."
+umsetzung = ["vibemill/gegenprobe.py:P07"]
+gegenprobe = false
+
+[[regel]]
+id = "P08"
+titel = "Die Gegenprobe deckt die klassischen Fehlerarten ab"
+bereich = "P"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "9 Fehlerarten, ein fremder Prüfer fand 4"
+text = "Abgedeckt: falsches M5/M6, gleiche T, F auf G0, Eilgang im Material, Drehzahl, Vorschub, stehende Spindel, Eintauchen, G4 in ms, A-Achse, zu tief, zu flach, Versatz. Noch offen: Verfahrweg (M16)."
+umsetzung = ["vibemill/gegenprobe.py:P08"]
+gegenprobe = false
+
+[[regel]]
+id = "P09"
+titel = "Neue Fassung gegen alte per G-Code-Diff: nur die gewollten Werte dürfen sich ändern"
+bereich = "P"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Laser 30 % ↔ 40 %: nur 498 Laserwerte anders"
+text = "Ergänzt A04 (Fassungen): Der Diff belegt, dass nichts Ungewolltes mitwandert, etwa bei einem Versionswechsel nur die T-M6-Zeilen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "P10"
+titel = "Auf Spiegelung prüfen: Transformationen sind Drehungen (det = +1), asymmetrische Merkmale und Schrift gegen das Soll"
+bereich = "P"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb: ganze Front gespiegelt, Mikrofonlöcher links statt rechts, Schrift spiegelverkehrt"
+text = "An symmetrischen Teilen fällt eine Spiegelung nicht auf, und keine Drehung behebt sie. Der Generator nutzt deshalb eine Drehung um −90°, keine Spiegelung."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A09"
+titel = "Laser: zuerst ein Teststreifen auf demselben Brett (Leistungsfelder + Fokuslinien), dazu je Stufe eine fertige Datei"
+bereich = "A"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Messung an der Maschine: 01_lasertest mit 5 Feldern 20–60 % und 5 Fokuslinien; laser30/40/50"
+text = "Die passende Leistung hängt vom Holz ab. Nach dem Test wählt der Nutzer die Datei ohne Rückfrage. Das Brett muss für das Testfeld größer sein. Der Prüfer hat dafür einen eigenen Lasertest-Modus. An der Air ist das noch nicht gelaufen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A10"
+titel = "Sicherheit gehört in jede Anleitung"
+bereich = "A"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Vorgabe der Werkstatt: Fräsen läuft nie unbeaufsichtigt"
+text = """Inhalt:
+- nie unbeaufsichtigt, Gehörschutz, Absaugung;
+- Not-Aus vorne, Lösen im Uhrzeigersinn, dann 'Unlock'; 'Pause' hält erst nach ein paar Befehlen;
+- vor dem Antasten fordert die Maschine den Taster an;
+- Laser: Schutzbrille für alle im Raum, vorher Späne absaugen (Staub brennt), Staubhaube ab, Kabel ab vor dem Modulwechsel;
+- Metall zusätzlich: Schutzbrille, Druckluft (3,5 bar), Entgraten."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A11"
+titel = "Aufgabenteilung: Die Anleitung verlangt nur Handgriffe, keine CAM-Entscheidung"
+bereich = "A"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Vorgabe der Werkstatt: die CNC- und CAM-Arbeiten übernimmt vibeFab für den Nutzer"
+text = "Der Nutzer misst, spannt, wechselt Fräser, drückt Start und reagiert im Notfall. Alles andere entscheidet die Kette, oder es wird vorher als Frage geklärt. Ziel: Ein Test prüft, dass die erzeugte Anleitung keine Wahlfrage enthält."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A12"
+titel = "Nicht wiederholbares Material: erst Proben aus derselben Charge, Messwerte zurück ins CAD, dann das Echtteil"
+bereich = "A"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Vorgabe der Werkstatt: die beiden Metallteile nicht iterieren"
+text = "Proben: Gitter, Tasterloch, Fensterecke, Senkung mit echter Schraube, Gravur, Biegestreifen. Sie liefern Reststeg und echte Abwicklungslänge. Das geht über den Luftlauf (A02) hinaus. Ziel: Ein Metallauftrag ohne eingetragene Probenwerte erzeugt nur die Probefassung."
+umsetzung = []
+gegenprobe = false
+
+# ================================================================ Bit catalog
+
+[[regel]]
+id = "W09"
+titel = "Bit-Katalog: Typen in daten/fraeser.toml, Bestand des Nutzers in daten/bestand.toml; gerechnet wird nur mit Vorhandenem"
+bereich = "W"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "vibemill soll die Bits des Nutzers katalogisieren"
+text = """Bestand je Eintrag:
+- Status: bestand | bestellt | vorgeschlagen
+- Anzahl, Kragen, Zustand, Herkunft, Ort
+- bestaetigt: true erst, wenn der Nutzer den Fräser selbst gesehen oder fotografiert hat. Der Kit-Inhalt (10 Sorten à 2) ist durch ein Dosenfoto bestätigt; die Kragen waren darauf nicht zu sehen.
+Die Analyse nimmt nur Status bestand mit Anzahl > 0 und nicht gebrochen, auf Wunsch auch bestellte. Unbestätigte Fräser meldet sie. Schnittwerte gelten nur mit Quelle und nur für den Werkstoff, für den sie eingetragen sind. Ändern: `vibemill bit <id> …` bzw. MCP bit_setzen, nur nach Angabe des Nutzers."""
+umsetzung = ["vibemill/fraeser.py:W09", "vibemill/fc_analyse.py:W09"]
+gegenprobe = false
+
+[[regel]]
+id = "W10"
+titel = "Makera-Ausführung steht auf dem Dosenetikett: 'for Metal' = Metallfräser (oft kürzere Schneide); der 2-mm-Fräser ist die Holzausführung 2 × 12"
+bereich = "W"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Frage geklärt durch ein Dosenfoto (daten/belege/bits_*.jpg)"
+text = """Makera führt 2-mm-Spiralfräser für Holz (2 × 12) und für Metall (2 × 8). Unterschied auf dem Etikett: die Metallausführungen tragen 'for Metal' im Namen (hier: Stichel 30° × 0,2 und Spiral-O 3,175 × 12).
+Das Etikett lautet 'Spiral 'O' Single Flute Bit – 1/8" Shank, 2mm * 12mm' ohne 'for Metal', also 12 mm Schneide. So steht es in daten/fraeser.toml.
+Neue Fräser werden nach dem Etikett eingetragen (Feld 'etikett'), nicht nach dem Shop-Text."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W11"
+titel = "Dünne Fräser (≤ 1 mm) brechen: mindestens 3 Stück kaufen und jedem einen Kragen aufpressen"
+bereich = "W"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Sorotec L2S.M.0100 Ø 1: 3 Stück nehmen, so dünne Fräser brechen"
+text = "Gekaufte Fräser kommen ohne Makera-Kragen. Ersatzkragen liegen im Kit (30 Stück), gesetzt wird mit dem Kragen-Setzwerkzeug (A05)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K20"
+titel = "Was kein Fräser erreicht, als eigenes, frei stehend gefrästes Teil gestalten (z. B. Kreuz-Stift statt Kreuzloch)"
+bereich = "K"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Um das Stem-Kreuz bleiben 0,7 mm Luft, darum ist das Kreuz ein eigener Alu-Stift"
+text = "Eine Innenform, die zu eng ist, wird außen gefräst, wo der Fräser frei herumkommt, und dann eingesetzt. Bei Passteilen gleich mehrere Abstufungen fräsen (dort 4 Stifte, je 0,05 mm enger) und die passende behalten."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W12"
+titel = "Ziel für Guss- und Pressformen: möglichst glatte, formschöne Oberflächen"
+bereich = "W"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Ziel für gefräste Guss- und Pressformen: möglichst glatte und formschöne Oberflächen"
+text = "Dafür braucht es Kugelfräser und Schlichtbahnen auf Freiform. Das liegt außerhalb des 2,5D-Kastens (K10, W01) und ist ein Grund, ihn zu erweitern (Fahrplan: Reliefs, OpenCamLib). 3D-Druck, Silikon, Epoxid und Fräsen wurden schon ausprobiert."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W13"
+titel = "Genmitsu-Set MC50A taugt nicht für Alu-Feinarbeit: 1-mm-Flachfräser nur 1 × 4 mm, Set nur für Holz/Kunststoff"
+bereich = "W"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Genmitsu-Set (MC50A): nicht kaufen. Der 1-mm-Fräser darin ist nur 1 × 4 mm lang"
+text = "Für das 5 mm tiefe Stem-Kreuz braucht es 6 mm Schneidenlänge. Genmitsu gibt das ganze Set nur für Holz und Kunststoff an. Günstige Sammelsets vor dem Kauf auf Schneidenlänge und freigegebenen Werkstoff prüfen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W14"
+titel = "Kugelfräser für Alu mit 1/8″-Schaft: Makera „Two Flute Ball Nose Bit for Metal“ 3,175 × 10; Sorotec-Kugelfräser haben 3-mm-Schaft"
+bereich = "W"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Grund für Makera beim Kugelfräser: Die Sorotec-Kugelfräser haben alle 3-mm-Schaft, nicht 1/8″."
+text = "Empfehlung für das Schlichten der Sichtflächen: 2 Stück Makera Ball Nose für Metall 3,175 × 10 (9,99 €). Ob bestellt wurde, ist offen; erst nach Angabe des Nutzers in daten/bestand.toml eintragen (W09). Die Auskragung (≥ 22 mm angenommen) ist noch nicht gemessen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W15"
+titel = "1-mm-Fräser für Alu: kurze Schneide (≈ 6 mm), 2 Schneiden; keine 10-mm-Schneiden und keine 4-Schneider „55 HRC“"
+bereich = "W"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "In Alu verkleben vier Schneiden schnell; gefragt war nach einer Alternative zum Sorotec-Fräser bei Amazon."
+text = "Vermutet, nicht erprobt: Eine 10-mm-Schneide macht den 1-mm-Fräser dünn und biegsam, das Kreuz wird ungenauer. Vier Schneiden sind für Stahl gedacht und verkleben in Alu. Amazon-Alternative zum Sorotec L2S.M.0100: CoCud „Spiral End Mills 1/8 Inch Shank 1 mm x 6 mm“ (5 Stk., B0CJ85HSDX), beworben nur für Holz/Kunststoff, No-Name mit unbekannter Rundlaufgenauigkeit; mit flachen Zustellungen sollte er gehen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K21"
+titel = "Freiform-Kavitäten so konstruieren, dass alle Rundungen den Kugelfräser-Radius haben: dann reicht ein Fräser für alles außer Feindetails"
+bereich = "K"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Die Form ist so umgebaut, dass außer dem Kreuz alles mit 3,175 mm geht; ein 2-mm-Fräser ist nicht mehr nötig."
+text = "Bei der SA-Keycap-Form wurden Mulde, Oberkante (R 2) und Wände so gelegt, dass der 3,175-Kugelfräser die ganze Kavität schlichtet; nur das Kreuz braucht 1 mm. Das spart einen Fräser und Werkzeugwechsel. Wandstärke dabei überall prüfen (dort 1,5 mm auch in Rundung und unter der Mulde). Ergänzt K02 für gekrümmte Flächen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A13"
+titel = "Seidenmatte Formoberfläche: Alu-Form nach dem Fräsen von Hand nass mit 400er–600er Papier mattieren"
+bereich = "A"
+stufe = "notiz"
+ziel = "notiz"
+quelle = "Oberfläche seidenmatt; nach dem Fräsen die Form von Hand nass mit 400er–600er Papier mattieren."
+text = "Gewählt ist seidenmatt für die Keycap-Presse, nicht hochglanz. Die Kappe wird griffig wie PBT, Marmor-Übergänge wirken gleichmäßig; seidenmatt verzeiht auch leichte Dellen. Die Körnung ist ein Vorschlag (vermutet, nicht erprobt) und gehört als Nacharbeits-Schritt in die Anleitung."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "P11"
+titel = "Rasterbahnen (Drop-Cutter): an Kanten nicht zwischen Nachbarzellen interpolieren, ab 0,1 mm Höhensprung als Stufe fahren"
+bereich = "P"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb: 3,5 mm Fehlschnitt mit der Kugel am Heft, vom Prüfer gefunden"
+text = "Ein Drop-Cutter auf einem Höhenraster springt an Kanten um Millimeter. Wer zwischen zwei Rasterzellen linear interpoliert, fährt schräg durch die Kante und schneidet sie an. Abhilfe im Generator: ab 0,1 mm Sprung eine Stufe fahren, erst oben quer, dann senkrecht. Für 3D-Bahnen (außerhalb des 2,5D-Kastens) Pflicht; der Prüfer muss solche Kantenanschnitte per Simulation finden."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "P12"
+titel = "Prüfer für V-Stichel: Lage genau stempeln statt auf Rasterzellen runden; Restholz gegen das Erreichbare messen, nicht gegen das Soll"
+bereich = "P"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb, bei einem Projekt gefunden"
+text = """Die steile 30°-Flanke eines Stichels vergrößert Rundungsfehler: 0,07 mm Lagefehler durch Rasterrunden erscheinen als 0,26 mm Scheinfehler in der Tiefe. Stichel daher exakt stempeln.
+Restholz misst man gegen das, was der Fräser überhaupt erreicht (morphologisches Schließen der Sollfläche mit dem Fräserradius), sonst meldet der Prüfer unerreichbare Ecken als Fehler. Bei einem Projekt waren 2,3 % der flachen Flächen für die 3,175-Kugel unerreichbar. Gleiche Idee wie die Graue Öffnung für Hohlkehlen im Prüfer."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W16"
+titel = "V-Stichel an Hängen steiler als 45°: die Flanke schneidet bergauf ins Holz, auch wenn die Spitze nur die Fläche berührt"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "In der Simulation gefunden, noch nicht gefräst"
+text = "Beim Gravieren auf geneigten Flächen den vollen Kegel gegen alle Zellen außerhalb der Rille rechnen. Die Tiefe muss negativ werden dürfen (Spitze über der Fläche); wer sie auf 0 klemmt, schneidet die Flanke bergauf ins Holz. Gilt für jeden Kegelfräser (gravur_30_*, fase_90)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H11"
+titel = "Zweiseitig über die lange Kante gekippt: Dateien erst nach dem Messen von Dicke und Breite erzeugen – Fehler schlagen voll durch"
+bereich = "H"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Erfahrung aus dem Betrieb: zwei Seiten, Vorzeichen des Stegfehlers nachgerechnet"
+text = """Seite B ist (x, y) → (x, W − y). Ein Fehler in der Breite W verschiebt Seite B um den vollen Fehler gegen Seite A.
+Jede Seite tastet Z an ihrer eigenen Oberseite an und fräst bis zur Mittelebene ± Steg/2. Der Steg wird dadurch Steg + (T_echt − T_Datei). Ist das Brett dünner als in der Datei, wird der Steg um die Differenz dünner. Bei 0,6 mm Steg reichen 0,6 mm zu viel angenommene Dicke für einen Durchbruch.
+Darum: Dicke an beiden Antastpunkten und Breite messen, erst dann die Dateien erzeugen. Der Messschieber muss auf mm stehen. Ziel: der Generator verlangt die Messwerte als Pflichtangabe des Auftrags."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K22"
+titel = "Kerben im Umriss, die schmaler als der Fräser sind, vor dem CAM schließen (Radius + 0,15), sonst bleibt im Kanal Holz stehen"
+bereich = "K"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "R_KERBE = 1,75 für den 3,175-Fräser, Teiltyp 'kerbe'"
+text = "Wo eine Kerbe im Teileumriss enger ist als der Fräser, kann er nicht hinein. Der Kanal um den Umriss bleibt dort bis fast zur Oberkante stehen, und der Prüfer meldet 'Kanal nicht frei'. Abhilfe: die Kerbe vorher füllen, also den Umriss mit Fräserradius + 0,15 schließen (beim 3,175-Fräser R 1,75). Das Teil bekommt dort einen etwas volleren Umriss. Verwandt mit K02 (Engstellen), aber für den Außenumriss."
+umsetzung = []
+gegenprobe = false
+
+# ================================================================ Beobachter 2026-11-07 (Intercom Metall CAM, Alu-Keycap)
+
+[[regel]]
+id = "W17"
+titel = "Fasenfräser 90° aus dem Kit: Spitzenbreite steht nicht auf dem Etikett – vor Biegenuten ausmessen"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Quellen: Metall-CAM-Planung, Aluminium-Recherche zu Fräsern und Schaftvarianten"
+text = """Die Spitze des Kit-Fasenfräsers ist 0,1 oder 0,2 mm breit, das Etikett sagt es nicht. Für Fasen egal, für tiefe Biegenuten (K-Regel Biegenut, Reststeg) nicht. Messen: eine 0,5 mm tiefe Linie fräsen, Breite messen, Spitze = Breite − 2·0,5·tan 45°. Bis dahin gilt die Spitze als unbekannt.
+Nachkauf im Shop nur die Variante '90º / 3.175mm (1/8")', nicht 4 oder 6 mm Schaft (W06).
+Ungeklärt: Ob Makera den Fasenfräser für Metall freigibt, ist widersprüchlich angegeben (Werte für Messing vs. nicht als Metallfräser ausgewiesen, in Alu nur vorsichtig). Vor dem ersten Metalljob auf der Makera-Seite prüfen. Wer Biegenuten und feine Fasen im selben Teil fräst, nimmt am besten zwei Fasenfräser (einer für Nuten, einer scharf für Fasen)."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "K23"
+titel = "Fasengröße an die Stegbreite anpassen; Gravur und Biegenuten bekommen keine Fase"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus der Metall-CAM-Planung"
+text = "Sichtbare Kanten sollen grundsätzlich angefast werden. Vorschlag für eine Messingblende: 0,2 mm an großen Kanten, 0,1 mm an Gitter und kleinen Löchern. Bei 1,5 mm breiten Stegen macht eine 0,2-Fase den Steg oben fast ein Drittel schmaler (2 × 0,2 von 1,5), das Gitter wirkt offener; deshalb auf dem Probenblech halb 0,1, halb 0,2 fräsen und auswählen lassen. Keine Fase: Gravur (wird gefüllt und bündig geschliffen), Biegenuten, Senkungen (haben schon eine). Kostet nur wenige Minuten Maschinenzeit. Ziel: Prüfung meldet, wenn 2 × Fase > ~20 % der schmalsten Stegbreite."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H12"
+titel = "Kanten auf der Rückseite erreicht die Fräse nur mit einer weiteren Aufspannung – vor dem Ausfräsen entscheiden"
+bereich = "H"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Vorgabe der Werkstatt: Deren Kanten erreicht die Fräse in den zwei Aufspannungen nicht."
+text = "Bei gebogenen Blechteilen liegen sichtbare Flächen (Dachoberseite, Außenseite der Tropfkante) im flachen Blech auf der Rückseite. Sollen deren Kanten gefräst gefast werden, muss das Blech vorher einmal umgedreht aufgespannt werden, und das geht nur, solange das Teil noch nicht ausgefräst ist. Sonst: von Hand brechen (Entgrater/feine Feile, gedruckte 45°-Führung). Die Anleitung muss die Wahl vor dem ersten Auftrag abfragen."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W18"
+titel = "Gewindefräsen: Makera-Gewindefräser je Größe; Prüfer kennt das Zahnprofil nicht – erst am Reststück erproben"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb"
+text = """Makera 'Thread Milling Bit 1/8″': ein Fräser je Größe M1–M5 (14,99–19,99 €), z. B. M3 (d2,4 × 9), M5 (d4 × 15); die Air fährt dabei eine Spirale ins Loch. Stand vibemill: Bogen zerlegen geht schon, FreeCAD hat einen Arbeitsschritt dafür (nie benutzt), der Prüfer rechnet nur flache und runde Fräser. Darum zuerst ein Reststück.
+Lohnt sich: viele gleiche Gewinde, Sacklöcher mit Gewinde fast bis zum Boden, kleine M2/M3 in Messing (Handgewindebohrer bricht dort leicht ab). Für wenige Durchgangsgewinde: Handgewindebohrer. Vorgeschlagen ist der Projahn 91013 (M3–M12, Einschnittbohrer für Durchgangslöcher). Folge für CAM: Gewindelöcher, die von Hand geschnitten werden, als Durchgangsloch fräsen, nicht als Sackloch. Schneiden in Alu mit Schneidöl/Spiritus."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W19"
+titel = "In Alu und Messing nur Fräser mit 'for Metal' auf dem Etikett, außer eine Probe auf dem Reststück zeigt anderes"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Vorgabe der Werkstatt: In Alu und Messing nur Fräser mit „for Metal“."
+text = "Arbeitsregel aus dem Abgleich mit dem Foto der Fräserdose (W10). Im Kit sind nur Spiral-O 3,175 × 12 und Stichel 30° × 0,2 'for Metal'; Holzfräser (2 × 12, 3,175 × 25, Stichel 0,3/0,5), Maisfräser (nur Platine/Kohlefaser) nicht. Ausnahmen gehen nur über eine Probe (Fase 90° siehe W17, Stichel 30° × 0,1 als Gravurvariante). Ziel: Die Analyse lehnt für Werkstoff Alu/Messing Fräser ohne Metall-Freigabe ab, sofern keine Probe vermerkt ist."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A14"
+titel = "Jeder Auftrag wird eine Mappe: PDF (Material, Fräser mit Dosenfarbe und Etikett, Dateien mit Laufzeit und SHA-256, Makera Studio, Sicherheit, Schritte, Prompt), Claude-Prompt.txt, makera/*.nc, auftrag.json"
+bereich = "A"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Vorgabe der Werkstatt: Bei erfolgreichem Ablauf wird am Ende im Jobordner eine PDF mit Komplettanleitung, Prompt, Fräsern und Material abgelegt, dazu die nötigen Dateien für Makera Studio und das Video des Jobs."
+text = """`vibemill mappe` legt die Mappe nach Documents/CNC/_bereit/<Name>. Bits kommen nur über eine ausdrückliche Zuordnung T-Nummer → Katalog-ID; ohne Zuordnung steht die Beschriftung aus der .nc da, mit Warnung. Laufzeiten schätzt vibemill aus dem G-Code (Eilgang 3000 mm/min, 1 min je Werkzeugwechsel). Studio-Ablauf und Sicherheit kommen aus dem Regelwerk. Eine .nc mit 'M6 T<n>' wird abgelehnt (S01). Gibt es die Mappe schon, wird sie nur mit 'ersetzen' neu geschrieben, und alte .nc werden dabei entfernt (A04). Ablauf danach: FRAESARCHIV.md."""
+umsetzung = ["vibemill/mappe.py:A14"]
+gegenprobe = false
+
+[[regel]]
+id = "A15"
+titel = "Claude-Prompt für die Claude-App: führt nur aus der angehängten PDF, ein Schritt je 'ok', Messwerte gegen das Fenster, bei Abweichung STOPP statt Improvisieren"
+bereich = "A"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Vorgabe der Werkstatt: Eine PDF-Anleitung mit einem Prompt, mit dem Claude (App am Handy) durch den Ablauf führt."
+text = "Der Prompt nennt Dateien und Fräser (mit Dosenfarbe und Etikett), verlangt einen Schritt nach dem anderen und verbietet, Werte, Dateien oder die Reihenfolge zu ändern. Er erinnert an mm am Messschieber (A03), an File Storage → Select (S05) und daran, nie 'Recommended' zu drücken (S07). Außerhalb eines Messfensters sagt Claude STOPP und verweist auf Neuberechnung mit vibemill am PC. Er endet mit dem Hinweis auf das Telegram-Feedback."
+umsetzung = ["vibemill/mappe.py:A15"]
+gegenprobe = false
+
+[[regel]]
+id = "A16"
+titel = "Jede Planung endet mit 'vibemill bereit <Job-Ordner>': erst BEREIT, dann ist der Job fertig"
+bereich = "A"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Eine neue Claude-Code-Sitzung muss die nötigen Vorbereitungen sicher treffen, damit die Automatismen, z. B. das Ablegen der Anleitung am Ende, richtig laufen. Dafür: Skill /fraesjob + Prüfbefehl + Telegram-Warnung."
+text = """Ein Ordner je Job und Fassung, darin nur dessen .nc (nummeriert), EINRICHTEN.md mit '# Titel' und Bilder. `vibemill bereit` lehnt ab, solange etwas fehlt: eine .nc ohne 'T<n> M6', 'M6 T<n>' (S01), VERALTET.md (A04), keine oder mehrdeutige Anleitung, eine T-Nummer ohne Fräser oder mit einem Fräser, der nicht im Bestand ist. Die Fräser-Zuordnung kommt aus der Planung und bleibt in mappe.json; geraten wird nie. BEREIT baut die Mappe nach _bereit oder frischt vorhandene Mappen mit diesen Dateien auf, auch im Archiv, ohne Videos und Bewertungen anzufassen. Hat eine Mappe trotzdem Lücken, sagt Telegram es beim Laufende. Der Skill /fraesjob (skills/fraesjob/SKILL.md) bringt das jeder Sitzung bei."""
+umsetzung = ["vibemill/bereit.py:A16"]
+gegenprobe = false
+
+[[regel]]
+id = "H13"
+titel = "Schraubenlänge = Klemmdicke + Einschraubtiefe; nie so lang, dass sie unten aus dem MDF-Bett ragt"
+bereich = "H"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Makera-Wiki: passende Schraubenlängen wählen, damit die Platte unter der Werkbank nicht zerkratzt wird; der dicke Winkel braucht lange Schrauben."
+text = """Vorhanden sind 10 × M5 mit 20 mm und 10 × M5 mit 40 mm Gewinde (daten/spannmittel.toml). Für jede Aufspannung mit Schrauben die kürzeste vorhandene nehmen, die Klemmdicke + Einschraubtiefe erreicht (spannmittel.schrauben_fuer). Ob sie unten aus dem Bett ragt, lässt sich erst prüfen, wenn die Bettdicke gemessen ist (H14).
+Der L-Winkel sitzt mit 2 Stiften Ø 4 und 3 × M5 an Anker 1 oder 2; die 4. Achse mit 2 Stiften und 6 × M5 × 20. Ziel: die Anleitung nennt je Aufspannung Schraube, Anzahl und Loch."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H14"
+titel = "Bett der Air: MDF mit M5-Gewinderaster und Ø-4-Stiftlöchern an Anker 1 und 2; Opferplatten haben dasselbe Lochbild – Teilung, Dicke und Lochtiefe noch messen"
+bereich = "H"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Makera-Wiki (Air, Manual: toolkit und Preparation), Makera-Shop (Spoil Board)"
+text = "Steht in daten/maschine_carvera_air.toml unter [bett]. Rasterteilung, Bettdicke und Tiefe der Stiftlöcher sind ungemessen; davon hängen die Schraubenlänge (H13), die Stiftlänge im Bett (H08: 8 mm) und die Befestigung der Trägerplatte ab. Sobald gemessen wird, die Werte dort eintragen; dann kann vibemill Lochpositionen für Aufspannungen selbst rechnen."
+umsetzung = []
+gegenprobe = false
+
+# ---------------------------------------------------------------- Lessons from the first plaque run (failed)
+# Details are in the project's readme, section "Fallen". The plaques are not milled again.
+
+[[regel]]
+id = "H15"
+titel = "Mehrere Teile mit gemeinsamem Kanal nie nur über das Band freischneiden: Haltestege, oder die Haut stehen lassen und von Hand lösen"
+bereich = "H"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb (Plaketten im Raster); Gegenbeispiel: einzelnes rundes Siegel"
+text = """Was geschah: 4 Plaketten 44,9 × 58,5, 20,5 hoch, im 2×2-Raster. Die Nachbarn teilten sich einen 6-mm-Kanal, die Haut war 0,5 mm. Die Diele (vermutlich geölt) klebte vollflächig auf Kit-Band über der 2-mm-MDF-Platte. Zuletzt schnitt T1 (Spiral-O 3,175 × 25) in 3 Ebenen à ~0,37 bis 0,6 unter das Brett frei. Plakette 1 löste sich vom Band, dann Plakette 2; beide verkeilten sich im Kanal, T1 brach sofort, Not-Aus.
+Warum: Die Brettdicke streut (21,43–21,80). An dünnen Stellen ist die Haut schon in der ersten Ebene durch, die letzte Ebene fährt dann um ein loses Teil. Der Spiral-O zieht nach oben. Ein loses Teil rutscht in den gemeinsamen Kanal und damit in die Bahn um das Nachbarteil. Ein einzelnes rundes Teil (Ø 60) kam mit Band allein sauber frei: Es hat nichts, woran es sich verkeilen kann.
+Regel: Unter die Brettunterseite nur mit Haltestegen fräsen, wenn sich mehrere Teile einen Kanal teilen oder ein Teil deutlich höher ist als der Kanal breit. Sonst die Haut stehen lassen (H01) und von Hand lösen. Stege in FreeCAD: F06 beachten. Das schränkt W04 ein („hängen an Haut und Band“ gilt nur, solange die Haut steht).
+Ziel: Der Prüfer erkennt einen Freischnitt (geschlossene Bahn unter der Brettunterseite) und lehnt ihn ohne Stege ab, wenn sich mehrere Teile einen Kanal teilen oder die Teilhöhe deutlich über der Kanalbreite liegt. Außerdem rechnet er die Freischnitt-Ebenen gegen die gemessene Dickenstreuung: Liegt schon die erste Ebene unter der dünnsten Stelle, ist ein Teil vor der letzten Ebene lose."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "H16"
+titel = "Höchstens 2 mm in die Opferplatte, am besten weniger; Durchschnitte 0,3–0,6 mm laut Datei"
+bereich = "H"
+stufe = "pruefung"
+ziel = "pruefung"
+quelle = "Vorgabe der Werkstatt: Beim Fräsen auf keinen Fall mehr als 2 mm, am besten weniger, in die MDF-Opferplatte schneiden."
+text = """Die MDF ist nicht eben (bei der gemessenen Platte: Spanne 1,16 mm). Z0 wird an einer Stelle angetastet; wo die MDF höher steht als darunter, geht derselbe Schnitt tiefer, wo sie tiefer liegt, bleibt unten eine Haut.
+Regel: Durchschnitte so flach wie möglich planen, bei der jetzigen Platte reichen 0,3 bis 0,6 mm laut Datei. Die Antaststelle nicht dorthin legen, wo die MDF hoch oder tief aus dem Rahmen fällt (Höhenkarte: GET /api/opferplatte).
+Gilt nicht für Jobs, deren Werkstück die Platte selbst ist (Planen, Stiftlöcher): die gehen nie unter ihre eigene Unterseite.
+Umsetzung: vibemill bereit sperrt über 2,0 mm laut Datei (opferplatte.tiefe_pruefen). Der Start rechnet über die Höhenkarte von der Antaststelle aus und sperrt über 2,0 mm (hoehenkarte.mdf_tiefe). Nach dem Antasten, vor dem ersten Schnitt, rechnet der Lauf mit der echten Brettdicke (G54 Z minus MDF an der Antaststelle) und bricht über 2,0 mm ab (lauf._mdf_wache): Brett vergessen, dünner als geplant oder daneben angetastet."""
+umsetzung = ["vibemill/opferplatte.py:H16", "vibemill/app/steuerung.py:H16", "vibemill/app/lauf.py:H16"]
+gegenprobe = false
+
+[[regel]]
+id = "W20"
+titel = "Sichtkanten als eigener Schlussgang mit frischem Fräser; Fase mit dem Fasenfräser 90°; gestufte Rundung mit dem Flachfräser nur mit ausdrücklichem Schleifschritt"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Erfahrung aus dem Betrieb (Plaketten): obere Kante rundum sehr fransig, die Ursache lag nicht am Holz."
+text = """Die obere Kante R3 der Plaketten bestand aus 20 Z-Höhenlinien mit dem flachen Spiral-O 3,175 × 25. Es war derselbe Fräser, der davor ca. 2 h Massaranduba abgeplant und den Kanal gefräst hatte. Die Fräsrichtung war richtig (Gleichlauf, W21). Jede Stufe hinterlässt eine scharfe Faserkante. Der Spiral-O ist vermutlich aufwärts gewendelt und zieht Fasern hoch; Makera nennt die Richtung nirgends.
+Regel: Sichtkanten als eigenen Schlussgang fahren, mit frischem Fräser unter eigener T-Nummer (M02). Eine Fase lieber mit dem Fasenfräser 90° (K11), der schräg schält, statt Stufen zu hacken. Gestufte Rundungen mit einem Flachfräser nur, wenn EINRICHTEN.md danach Schleifen vorsieht und das ausdrücklich sagt. Bestand beachten: Es gibt nur noch einen Spiral-O 3,175 × 25 (daten/bestand.toml).
+Ziel: Die Prüfung meldet Höhenlinien-Stufen an Außenkanten mit einem Flachfräser, wenn die Anleitung keinen Schleifschritt nennt."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W21"
+titel = "Fräsrichtung bei M3: außen um ein Teil im Uhrzeigersinn = Gleichlauf (wie G41), gegen den Uhrzeigersinn = Gegenlauf; in Taschen umgekehrt"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Mario/Peach plaques v1, reported and recalculated by vibemill (almost written the wrong way round during the first analysis)"
+text = """M3 dreht von oben gesehen im Uhrzeigersinn. Gleichlauf heißt: Das Material liegt in Fahrtrichtung rechts vom Fräser, der Fräser fährt links der Kontur (G41). Beim Umfahren eines Teils im Uhrzeigersinn liegt das Teil rechts, in einer Tasche liegt die Wand beim Umfahren gegen den Uhrzeigersinn rechts. Nachgerechnet: Rechts vom Fräser läuft die Schneide entgegen der Vorschubrichtung. Sie tritt vorn mit dem dicksten Span ein und läuft dünn aus, das ist Gleichlauf.
+Konturen und Schlichtgänge fahren im Gleichlauf. Die Plaketten waren richtig: schleife() fährt außen im Uhrzeigersinn.
+Ziel: Der Prüfer bestimmt je Konturbahn aus der Abtragssimulation, auf welcher Seite Material steht, und meldet Gegenlauf auf Schlicht- und Sichtkantengängen."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "A17"
+titel = "Laufzeit: Raster mit vielen kurzen Z-Bewegungen dauern ~1,9-mal so lang wie die Schätzung aus Länge und Vorschub; Konturarbeit stimmt"
+bereich = "A"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Seal run, measured via the Shelly socket; reported twice"
+text = """V-Stichel-Raster 30° × 0,2, F600, Massaranduba: real 162 min statt geschätzt 84 (Faktor ~1,9). Die Konturarbeit mit T1 dauerte 43 statt 44 min. Bei jedem kurzen Segment bremst die Maschine und beschleunigt wieder. mappe.py rechnet nur Länge/Vorschub, Eilgang 3000 mm/min und 1 min je Werkzeugwechsel.
+Bis die Schätzung Beschleunigung kennt: Rasterzeiten in Anleitung und Zeitplan verdoppeln.
+Ziel: Die Laufzeit kommt aus einem Beschleunigungsmodell (trapezförmiges Profil). Geeicht wird es an diesem Lauf und an weiteren Shelly-Messungen aus dem Fräsarchiv, und die PDF nennt dann die echte Zeit."""
+umsetzung = []
+gegenprobe = false
+
+# ---------------------------------------------------------------- R computing / resources
+# All CNC and 3D print threads should always use the resources of this PC and of the server, coordinate with each other, form hierarchies and serialities: maximum efficiency without gridlocks. The server part (compute server) is built only by the home infrastructure setup.
+
+[[regel]]
+id = "R01"
+titel = "Schwere Rechnungen auf dem PC nur mit Platz-Leihe (vibemill platz): alles auf einmal, nach Rang, mit Herzschlag"
+bereich = "R"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Measurements from sessions (MemoryError when the commit memory was almost full; cross-check 20–70 instead of ~10 min)"
+text = """The bottleneck is the free commit memory, often only 3–5 GB of 43, not the CPU. A heavy computation (over ~1 GB, or over ~2 min, or part of a series) starts with `vibemill platz lauf --gb <peak> [--kerne n] [--geraet carvera|x2d] --rang <1–4> --zweck "…" -- <befehl>`.
+- The lease takes everything at once: GB, cores, devices. Whoever holds nothing while waiting cannot cause a gridlock.
+- Grants go by rank (1 the user waits at the machine, 2 prepare job, 3 cross-check/series, 4 background), at equal rank by arrival. Only a request that shares nothing with the waiting one may overtake.
+- A grant is made only if the budget (daten/rechenplatz.toml, set by the owner) suffices and the reserve still remains free afterwards. A request above the budget runs as soon as nobody else leases memory.
+- Heartbeat every 15 s; without it the entry expires after 90 s.
+- `lauf` measures the peak commit memory of the process tree (Windows job object) and writes it to ~/.vibemill/plaetze/verlauf.jsonl. `vibemill platz verlauf --zweck …` thus gives the demand for next time.
+- Series (cross-check) run as separate leases per case: as many run in parallel as the budget allows, instead of strictly one after another.
+- Rank 3 and 4 run with lower Windows priority."""
+umsetzung = ["vibemill/platz.py:R01"]
+gegenprobe = false
+
+[[regel]]
+id = "R02"
+titel = "Choose the location: PC first if the lease has room immediately (3–5× faster); otherwise, when there is a risk of hanging and for the rest of a series → compute server (parallel); G-code with location and SHA; FreeCAD G-code only on the PC until compared"
+bereich = "R"
+stufe = "notiz"
+ziel = "automatik"
+quelle = "Requirements: RECHENKNECHT_ANFORDERUNGEN.md, RECHENKNECHT_VIBEMILL.md; compute server accepted (Python G-code byte-identical with the PC); measurement (facing, checker + cross-check at 0.05 grid: PC 268 s, compute server 896 s; checker 22 s versus 83–117 s, cross-check 217–246 s versus 544–891 s; PC commit 6.2 GB versus server peak 3.7 GB)"
+text = """The compute server (`rk`, 6 cores, 16 GB, 4 jobs) is available. The PC (12 cores) computes 3–5× faster per job (measured) but often has no free commit memory. Before a computation each session decides, based on the history (peak, duration), `vibemill platz` and `rk kontingent`:
+- under 1 GB and under 2 min → PC;
+- larger, and the PC lease has room now (free minus reserve and remaining budget suffice for the PC peak) → PC with lease and a short `--warten`; exit 75 → compute server;
+- larger, and the PC has no room → compute server at once, do not wait for hours on the PC;
+- possibly hanging (Boolean, relief) → compute server (`--zeit` ends it hard);
+- several independent jobs or a series → as much on the PC as the lease gives now, the rest simultaneously on the compute server (`rk lauf` per job, series as `rk batch --gruppen 4`); split by throughput, one server slot ≈ ⅓ PC slot;
+- PC peak ≠ server peak: Windows counts the commit (the same numpy check 6.2 GB on the PC, 3.7 GB on the server); `--gb` from `vibemill platz verlauf`, otherwise server value × 1.7;
+- G-code: Python generators are byte-identical in both places (measured); vibemill G-code via FreeCAD (F16) only on the PC until a SHA comparison. "Comparative" (both compute, compare SHA-256) suits as a P02 check across two machines.
+If the compute server is unreachable (exit code 75), the session continues on the PC with a lease. The report states where the computation ran and why. Device access and GUI images always stay on the PC. Skill: skills/rechnen/SKILL.md."""
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "R03"
+titel = "Nie fremde Prozesse beenden; unter Windows beendet os.kill(pid, 0) den Prozess"
+bereich = "R"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Ending processes was rightly refused; vibemill platz"
+text = "Scarce memory is no reason to end programs of other sessions or of the user: the computation then waits, or goes to the compute server. Only exception (permitted by the owner): if too little RAM is free, these 3 programs may always be closed. vibemill platz closes Firefox, Bambu Studio and FreeCAD gently (taskkill without /F), leaves them open if they do not close within 10 s (save prompt), and leaves FreeCAD open if it listens on a port (a Claude session controls it via MCP). Is an entry still alive? vibemill platz tells that only by the heartbeat, never by the PID: on Windows os.kill(pid, 0) calls TerminateProcess and ends the process."
+umsetzung = ["vibemill/platz.py:R03"]
+gegenprobe = false
+
+# ----------------------------------------------------------------
+# Rule from a case with two destroyed fine end mills
+[[regel]]
+id = "W22"
+titel = "Feinwerkzeug (Spitze ≤ Ø 1) nimmt nur Haut: Rest vor ihm ≤ ~0,3 mm (p99)"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Figure in aluminium: two T3 (SpeTool R0.25) destroyed; learnings to keep from this case."
+text = "Before a fine tool, at most ~0.3 mm may remain against the material after the predecessor (p99 over the path). Otherwise use an intermediate tool, or cap per layer plus a residual cleanup. Evidence: 17–25 % of the T3 path was over 1 mm deep, both breakages exactly there. Verifiable with a material simulation."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "W23"
+titel = "Schnittwerte Kugel Ø 0,5, trocken, Alu 6061, 12 000/min: F300, senkrecht eintauchen F100, schräg ≤ 150, Luft schnell"
+bereich = "W"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Figure in aluminium: two T3 (SpeTool R0.25) destroyed; learnings to keep from this case."
+text = "F300 im Schnitt; senkrecht eintauchen F100 (die Kugelmitte schneidet nicht, sie drückt), schräg abwärts höchstens 150 senkrechter Anteil; durch Luft schnell bis 0,1 über dem Material; dünn WD-40."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "P13"
+titel = "Keine Nadelstiche: kurze Abschnitte (< 1 mm), die wiederholt tiefer gehen (> 0,3 unter die erste Berührung)"
+bereich = "P"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Figure in aluminium: two T3 (SpeTool R0.25) destroyed; learnings to keep from this case."
+text = "Kurze Schnittabschnitte unter 1 mm, die Ebene für Ebene an derselben XY-Stelle tiefer gehen (mehr als 0,3 mm unter die erste Berührung), sind Tieflochbohren ohne Spanabfuhr – mit einer 0,5er Spitze Bruch. Am G-Code erkennbar: viele steile, kurze Abwärts-G1 an derselben XY-Stelle."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "P14"
+titel = "Prüfer-Plausibilität: Zelle ≤ 1/5 Spitzen-Ø; > 60 % Luftschnitt beim Schlichten heißt: Prüfer blind = Fehler"
+bereich = "P"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Figure in aluminium: two T3 (SpeTool R0.25) destroyed; learnings to keep from this case."
+text = "A checker must use a grid finer than a fifth of the tip diameter. If it reports more than 60 % air cutting for a finishing tool, it does not see the material (pruefe.py reported 98.8 % air and \"OK\") – that is an error, not OK."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "P15"
+titel = "Kontakt nie aus F-Werten schließen, sondern aus Geometrie gegen Material"
+bereich = "P"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Figure in aluminium: two T3 (SpeTool R0.25) destroyed; learnings to keep from this case."
+text = "F sagt nur Richtung und Eintauchen, nicht ob der Fräser schneidet. Wo er Material berührt, ergibt erst die Rechnung Werkzeug gegen Materialstand (eingriff.json, app/ton.py vergleicht damit das Mikrofon)."
+umsetzung = []
+gegenprobe = false
+
+[[regel]]
+id = "M22"
+titel = "Bruch-Wache bei Feinwerkzeugen: M491 nach 5 und 20 min, dann stündlich; Halt ab 0,1 mm kürzer, ⚠️ ab +0,05"
+bereich = "M"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Two T3 (SpeTool R0.25) destroyed in aluminium; learnings to keep; firmware ATCHandler.cpp (M491 measures the active tool without pause)"
+text = "Feinwerkzeuge (Spitze ≤ Ø 1) brachen beide in den ersten 10 Minuten. Die CAM setzt Nachmess-Blöcke (M5 · G4 P5 · M491 · M3 · G4 P3 · G0 Z40 · G0 X Y, danach G1 mit F) nach 5 und 20 min, dann stündlich. vibemill vergleicht jede Messung mit der ersten der Kette: Feinwerkzeug ab 0,1 mm kürzer sofort halten (0x18), andere ab 0,3; länger ab 0,05 = ⚠️ Alu-Aufbau (Telegram), ab 0,3 halten."
+umsetzung = ["vibemill/app/carvera.py:M22"]
+gegenprobe = false
+
+[[regel]]
+id = "M23"
+titel = "Motoralarm: nur Aus/An, kein Entsperren, keine Referenzfahrt; Home parkt bei bekannter Lage, statt die Schalter zu suchen"
+bereich = "M"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Homing: Y ran 206.2 mm although the switch should have responded at 201.3, then \"ALARM: Y motor alarm triggered - reset required\" and \"ALARM: Homing fail\". This must never happen again. Firmware Endstops.cpp and SimpleShell.cpp were read."
+text = """The firmware overwrites the motor alarm (halt reason 23) with "homing failed" (2). By status alone, unlock and home were possible although only power off/on helps: $X lifts any halt, then the driver trips again, or $H drives toward the switches again.
+Rule: after a motor alarm no unlock and no homing until the mill has been off and on. Before the next homing look at the axis: does it run freely, are switches and cables fine? Search for the switches only when necessary: after off/on, restart, abort or fault, or when the user explicitly types "Referenzfahrt".
+Implementation: carvera.py reads "<axis> motor alarm" from the firmware lines and stores it in APP_DATEN/motoralarm.json until the mill no longer reports alarm. Until then unlock (steuerung.befehl) and home (fahren.heim) refuse. Until a homing succeeds, the app asks before each one. Home parks, when the position is known, with G53 1.5 mm before the switches (fahren._modus). After "homing failed" or a motor alarm vibemill asks M119 once per alarm and shows which switch is not pressed (once the sheet-metal lever on the Y switch had fallen off)."""
+umsetzung = ["vibemill/app/carvera.py:M23", "vibemill/app/fahren.py:M23", "vibemill/app/steuerung.py:M23"]
+gegenprobe = false
+
+[[regel]]
+id = "A18"
+titel = "Nach einem Bruch: Hartmetall-Splitter im Werkstück suchen und absaugen, bevor ein neuer Fräser rein kommt"
+bereich = "A"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Figure in aluminium: two T3 (SpeTool R0.25) destroyed; learnings to keep from this case."
+text = "Ein abgebrochener Hartmetall-Splitter im Material bricht den nächsten Fräser. Steht die Bruch-Wache, sagt das Telegram es mit."
+umsetzung = ["vibemill/app/lauf.py:A18"]
+gegenprobe = false
+
+[[regel]]
+id = "R04"
+titel = "Computing: PC first with GPU, if full → compute server cam-cuda; milling/print files --fest; GPU only exact (float64 max/min)"
+bereich = "R"
+stufe = "automatik"
+ziel = "automatik"
+quelle = "Preference for GPU over CPU; if the laptop is too busy, offload to the compute server; the PC acts as an always-on server. Measurement T3: SHA eebceea8… identical on CPU, RTX 4070, GTX 1060"
+text = "vibemill rechne: laptop (lease without waiting, GPU environment ~/.vibemill/cam-gpu) → compute server cam-cuda (without card or on 75: cam-py312) → laptop with waiting; the switch pc_erlaubt in the compute server removes the PC. Files for mill or printer with --fest: they do not move. GPU kernels (vibemill/gpukern.py) compute only in float64 with max/min/subtraction – then bit-identical; no float32 sums for production G-code. What depends only on the model (zones, height fields) is cached with a key."
+umsetzung = ["vibemill/rechne.py:R04"]
+gegenprobe = false
+
+# ----------------------------------------------------------------
+# Rule from a case with a relief base and a dedication
+[[regel]]
+id = "K24"
+titel = "Schrift: Innenflächen der Buchstaben (D, B, a, e, 6, 9, 0 …) von der Außenform abziehen, nie mit ihr vereinigen"
+bereich = "K"
+stufe = "notiz"
+ziel = "pruefung"
+quelle = "Base plate: the centre of the D of the dedication was missing; it was noticed only in the 3D view"
+text = """Ein Zeichen mit Loch besteht aus einer Außenkontur und einer oder mehreren Innenkonturen. Wer alle Konturen eines Textes einfach vereinigt (union), füllt die Innenflächen: graviert fräst die Bahn die Insel im D mit weg, erhaben bleibt das D ein Klotz.
+Innenkonturen werden von ihrer Außenkontur abgezogen (gerade/ungerade oder nach Wicklungsrichtung; shapely: Polygon(außen, [innen])), erst danach werden die Zeichen untereinander vereinigt.
+Prüfen vor BEREIT: Für jedes Zeichen mit Loch ist die Fläche nach dem Aufbau kleiner als die seiner Außenkontur, und im 3D-Bild hat jedes D, B, a, e, o, 0, 6, 8 und 9 seine Mitte."""
+umsetzung = []
+gegenprobe = false

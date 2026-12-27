@@ -228,6 +228,10 @@
   var CON = { items: [], by: {}, conv: 0, seq: 0, st: '', ph: '', up: false, es: null, last: null, stale: false, model: '', sess: '', at: true, raf: 0, arm: 0 };
   function micInit() {                                                // (5 Dec) dictation into the chat: Chrome's speech recognition, continuous, the words as they come; click again to stop
     // (6 Dec) the browser keeps its microphone off on plain HTTP over the Wi-Fi (not a secure context): there the mic opens the keyboard, whose own mic key dictates
+    if (project && $('chmic')) {          // (the browser listened in the phone's language, which is English. The same microphone as everywhere: vibe-tools.js, which may come after this file)
+      var eins = $('chmic'); SRX = true; eins.hidden = false; eins.disabled = false;
+      eins.onclick = function (e) { if (!window.VibeMikro) return; window.VibeMikro(eins, $('cht'), '/p/' + project.id + '/vibe/diktat', function () { return (document.querySelector('meta[name="project-token"]') || {}).content || ''; }, stopSync); eins.onclick(e); }; return;
+    }
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('chmic'), rec = null; SRX = !!(SR && window.isSecureContext); if (!mic) return; mic.hidden=false;mic.disabled=!(SRX || PH.matches);if(mic.disabled)mic.title='Voice dictation is unavailable in this browser';
     mic.addEventListener('click', function () {
       if (!SRX) {                                                     // (the hint where the eye is: the message box, until it is left)
@@ -236,7 +240,7 @@
       }
       if (rec) { rec.stop(); return; }
       var ta = $('cht'), base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
-      rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
+      rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = document.documentElement.lang === 'de' ? 'de-DE' : navigator.language || 'en-US';
       rec.onresult = function (ev) { var s = ''; for (var i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript; ta.value = base + s; stopSync(); };
       rec.onerror = function (ev) { $('chs').textContent = 'DICTATION: ' + String(ev.error || 'error').toUpperCase(); };
       rec.onend = function () { rec = null; mic.classList.remove('rec'); mic.setAttribute('aria-pressed', 'false'); };
@@ -256,7 +260,7 @@
     var p = /^claude-([a-z]+)-(\d+)-(\d+)$/.exec(String(m)); return p ? 'Claude ' + p[1][0].toUpperCase() + p[1].slice(1) + ' ' + p[2] + '.' + p[3] : String(m);
   }
   function agentsHTML() {
-    var md = (SETS && SETS.model) || 'claude-opus-5-5', ms = (SETS && SETS.models) || ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
+    var md = (SETS && SETS.model) || 'claude-opus-5-6', ms = (SETS && SETS.models) || ['claude-opus-5-6', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
     return setRow('Model', '<select id="set-model"' + (LIVE ? '' : ' disabled') + ' title="The console’s model, from its next message">' + ms.map(function (m) { return '<option value="' + esc(m) + '"' + (m === md ? ' selected' : '') + '>' + esc(modelName(m)) + '</option>'; }).join('') + '</select>', 'set-model') +
       (project ? setRow('Generator', '<select id="set-gen" title="This project’s CAD agent">' + [['claude', 'Claude'], ['codex', 'Codex']].map(function (g) { return '<option value="' + g[0] + '"' + (g[0] === generator ? ' selected' : '') + '>' + g[1] + '</option>'; }).join('') + '</select>', 'set-gen') : '') +
       '<div class="sg" id="set-approvals"></div>' +
@@ -275,7 +279,7 @@
     };
     SET.tab('agents', { label: 'Agents', order: 10, html: agentsHTML });
     SET.tab('display', { label: 'Display', order: 20, html: displayHTML });
-    SET.tab('devices', { label: 'Devices', order: 60, html: function () { return '<div id="set-dev"></div>'; } });
+    SET.tab('devices', { label: 'Devices', order: 60, when: function () { return false; }, html: function () { return '<div id="set-dev"></div>'; } });          // (no pairing by QR code)
     document.addEventListener('board-settings', function () { devRender(); });
     document.addEventListener('board-settings-open', function (e) {
       var on = e.detail.open, d = e.detail.dialog;
@@ -373,7 +377,7 @@
     var nav = $('ptabs'); if (!nav) return;
     var saved = null; try { saved = localStorage.getItem('folding-board-pm'); } catch (e) { /* the chat */ }
     PM = saved || PM;
-    if (project && !HASH.phone && !saved) PM = '3d';
+    if (project && !HASH.phone && (!saved || HASH.vibe === 'modell')) PM = '3d';
     if (HASH.tab === 'issues' || PM === 'issues') PM = 'activity';
     if (!/^(chat|activity|3d)$/.test(PM)) PM = 'chat';
     if (['assembly','analysis','loads','stress','bom','design','manufacturing'].indexOf(HASH.ws)>=0) PM = '3d';
@@ -389,19 +393,7 @@
     var nav = $('ptabs'); if (!nav) return;
     if ($('psetb')) $('psetb').addEventListener('click', function () { setOpen(); });
     if (PH.addEventListener) PH.addEventListener('change', phApply); else if (PH.addListener) PH.addListener(phApply);
-    var txt = function (el) { return !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit)$/.test(el.type))); };
-    var vv = window.visualViewport, root = document.documentElement, vmax = 0, vw = 0;
-    var kb = function () { document.body.classList.toggle('kb', !!(PH.matches && vv && txt(document.activeElement) && vv.height < vmax - 120)); };          // (the keyboard is up: a text field in use and the visible height shrank)
-    if (vv) {
-      var fit = function () {
-        if (!PH.matches) { root.style.removeProperty('--vvh'); document.body.classList.remove('kb'); return; }
-        if (Math.abs((vv.scale || 1) - 1) > 0.01) return;                 // (pinched in: the layout stays)
-        if (Math.round(vv.width) !== vw) { vw = Math.round(vv.width); vmax = 0; }          // (turned: measured again)
-        vmax = Math.max(vmax, vv.height); root.style.setProperty('--vvh', Math.round(vv.height) + 'px'); if (window.scrollY) window.scrollTo(0, 0); kb();
-      };
-      vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
-      document.addEventListener('focusin', kb); document.addEventListener('focusout', function () { setTimeout(kb, 80); });
-    }
+    // (the height that is left and body.kb while the keyboard is up: vibe-tastatur.js, for every page)
     phApply();
   }
   function phMode(m) { PM = m; if (m === 'activity') PNEW = 0; try { localStorage.setItem('folding-board-pm', m); } catch (e) { /* this visit only */ } phApply(); }
@@ -412,7 +404,7 @@
     try {
       var on = PH.matches, b = document.body, mic = $('chmic');
       if (mic) mic.hidden = !(SRX || on);
-      if (!on) { b.classList.remove('psheet', 'kb'); document.documentElement.style.removeProperty('--vvh'); V.pause(false); return; }
+      if (!on) { b.classList.remove('psheet'); V.pause(false); return; }
       if ($('side').classList.contains('folded')) V.side.open(true, false);
       $('side').classList.remove('tabsoff', 'chsz', 'lowfold');
       var cur = V.side.current();
@@ -778,10 +770,11 @@
   // (13 Dec) a phone's line over its tab bar while the project's agent works (every screen but the chat): its phase,
   // its time, by when it expects to be done (turns.js) and what it does now; before its first step (the brief is being read): reading what you sent
   function agentLine(pending,queued){
+    document.dispatchEvent(new CustomEvent('vibe-lauf',{detail:{pending:pending||null,queued:queued.length}}));          // (vibeFab: the page's own screens show what is being made)
     const b=$('pagent');if(!b)return;
     b.hidden=!(pending||queued.length);if(b.hidden)return;
     const p=pending&&pending.progress,first=p&&p.status?String(p.status).split(/(?<=[.!?])\s/)[0]:'';
-    const words=!pending?'Queued':(p&&window.TurnProgress?TurnProgress.label(pending,providerName(pending.provider)):providerName(pending.provider)+' · reading what you sent')+(first?' · '+first:'');
+    const words=!pending?'Queued':(p&&window.TurnProgress?TurnProgress.label(pending,providerName(pending.provider)):providerName(pending.provider)+' · reading what you sent')+(first&&!window.VibeSchale?' · '+first:'');
     b.querySelector('span').textContent=words;b.setAttribute('aria-label',words+'. Open the chat');
     if(!b.onclick)b.onclick=()=>phGo('chat');
   }
@@ -810,7 +803,7 @@
       const header=document.createElement('header');header.textContent=providerName(row.provider).toUpperCase();
       if(row.state==='error'){
         const use=document.createElement('button');use.type='button';use.className='chat-edit-request';
-        use.textContent='Edit request';use.title='Open this request in the composer';
+        use.textContent='Nochmal';use.title='Den Auftrag noch einmal ins Feld holen';
         use.addEventListener('click',()=>editFailedRequest(row));header.append(' · ',use);
       }
       const contents=document.createElement('div');replyContent(contents,row.reply || '');reply.append(header,contents);showArtifacts(reply,row.artifacts,row.id);items.append(reply);
@@ -873,7 +866,7 @@
   function chatPoll() {
     if (!LIVE) { chatRender(); return Promise.resolve(); }
     const epoch=++chatPollEpoch;
-    const rows=fetch(base+'chat',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(data=>{
+    const rows=fetch(base+'chat'+(document.hidden?'':'?da=1'),{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(data=>{
       if(epoch!==chatPollEpoch || generatorSaving)return;
       if(data.token)acceptProjectToken(data.token);
       if(JSON.stringify(data.messages)!==JSON.stringify(projectRows))projectRows=data.messages;
@@ -957,6 +950,7 @@
     return {id:item.id,preview:await mediaPreview(item)};
   }
   async function chatSend(){
+    if(window.VibeStufe && VibeStufe.abfangen && VibeStufe.abfangen())return;          // 💡: a wish becomes a new image prompt, not an agent turn
     if(generatorRequest)await generatorRequest;
     if(generatorSaving)return;
     var ta=$('cht'),text=ta.value.trim(),mode=CHAT.mode,tasks=TCHIPS.slice();
@@ -976,6 +970,9 @@
         }
         if(!sn.saved)sn.saved=await post('/api/snap',{png:sn.url});snapshots.push(sn.saved);}
       for(var i=0;i<mediaQueue.length;i++){$('compose-status').textContent='Attaching '+(i+1)+' / '+mediaQueue.length;media.push(await uploadMedia(mediaQueue[i]));}
+      if(project&&!tasks.length&&!featureRef&&window.VibeStufe&&VibeStufe.abfangen&&VibeStufe.abfangen(text,media.map(function(m){return m.id;}))){          // 💡 with pictures: to the concept
+        SENT=Date.now();ta.value='';SNAPS=[];mediaQueue.forEach(function(m){URL.revokeObjectURL(m.url);});mediaQueue=[];$('compose-status').textContent='';cardsRender();return;
+      }
       var msg=(text||(tasks.length&&!SNAPS.length&&!mediaQueue.length?'See the attached task'+(tasks.length>1?'s':'')+'.':'See the attached reference.'))+(snapshots.length?'\n\n'+snapshots.map(function(s){return 'Snapshot: '+s.path;}).join('\n'):'');
       for(const sn of SNAPS)if(sn.description)msg+='\n\n'+sn.description;
       if(featureRef)msg+='\n\n'+CADTimeline.message(featureRef);
@@ -985,7 +982,7 @@
         // Restore only after the send was accepted; a network failure keeps the edit intact.
         loadDraft(0);
       }
-    }catch(er){$('compose-status').textContent='Couldn’t send. '+er.message;}
+    }catch(er){$('compose-status').textContent='Nicht gesendet, Dein Text steht noch da. '+er.message;}
     finally{sending=false;controls.forEach(function(b){b.disabled=false;});ta.disabled=false;snapChips();if(!PH.matches)ta.focus();}
   }
   async function sendProject(text,attachments=[],provider=generator){
@@ -993,7 +990,7 @@
     if(!projectToken)await connectGenerator();
     const signature=JSON.stringify([provider,text,attachments.map(a=>a.id)]);
     if(signature!==projectMessage){projectMessage=signature;projectNonce=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');}
-    const response=await projectWrite(base+'chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,attachments,nonce:projectNonce,provider})});
+    const response=await projectWrite(base+'chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,attachments,nonce:projectNonce,provider,stufe:window.VibeStufe?.stufe?.()})});          // (vibeFab: the owner's stage)
     const result=await response.json();if(!response.ok)throw Error(result.error);
     projectMessage=projectNonce=null;chatPoll();return result;
   }

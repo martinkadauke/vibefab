@@ -152,7 +152,7 @@
   const AXES = { color: ['#e0322b', '#22a04b', '#2f6fe0'], label: ['X', 'Y', 'Z'] };
   // one axis' field in a fly-out: its letter in its colour, its number (data-f: which axis; step; title: its unit)
   const axisField = (i, { id, f = i, step = '1', title = '', value = '', label = AXES.label[i], color = AXES.color[i] } = {}) =>
-    '<span class="fr"><label for="' + esc(id) + '" style="color:' + color + '">' + esc(label) + '</label><input id="' + esc(id) + '" data-f="' + esc(f) +
+    '<span class="frow"><label for="' + esc(id) + '" style="color:' + color + '">' + esc(label) + '</label><input id="' + esc(id) + '" data-f="' + esc(f) +
     '" type="number" step="' + esc(step) + '" title="' + esc(title) + '"' + (value !== '' ? ' value="' + esc(value) + '"' : '') + '></span>';
   // ---- the gizmo, drawn over the view in its SVG (.gz): an arrow to grab (k: what it moves, i: its axis), a ring ----
   const f1 = v => v.toFixed(1), pts = L => L.map(q => f1(q[0]) + ',' + f1(q[1])).join(' ');

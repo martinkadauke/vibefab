@@ -8,47 +8,47 @@
                                       changed), page (a new build)
   GET  /api/chat                      CHAT (v5): the coordinator's conversation, text only (the owner's messages and its replies, never tool calls): the newest session transcript
                                       straight in ~/.claude/projects/<this project>/ (subagents' are in sub-folders), the last 80
-  GET  /api/casemap?half=&case=&qs=   ANALYSIS (5 Dec): one load case's own stress maps, v10/out/cases/<half>/<case>.npz (half front, rear or plain; case the loads case's id), read when the
+  GET  /api/casemap?half=&case=&qs=   ANALYSIS: one load case's own stress maps, v10/out/cases/<half>/<case>.npz (half front, rear or plain; case the loads case's id), read when the
                                       page asks, packed as build8.py packs the envelope (positions in steps of qs): a little-endian header length, the header (JSON), the data. None yet: 204
-  POST /api/snap                      CHAT (6 Dec): {png: a PNG data URL of the 3D view with its markup} -> data/snaps/snap_<date>_<time>_<hex>.png, also listed in data/images.jsonl
+  POST /api/snap                      CHAT: {png: a PNG data URL of the 3D view with its markup} -> data/snaps/snap_<date>_<time>_<hex>.png, also listed in data/images.jsonl
                                       (HISTORY shows it; /api/img?r=snaps&p=<name> serves it) -> {name, path}; a message then names its path, and /api/console/send {text, snaps: [names]}
                                       hands the console those PNGs as image blocks
-  GET  /api/running                   (6 Dec) the JOB REGISTRY's running and waiting jobs (data/jobs/<id>.json, each written by whoever started the job, with its tags,
+  GET  /api/running                   the JOB REGISTRY's running and waiting jobs (data/jobs/<id>.json, each written by whoever started the job, with its tags,
                                       AT CREATION: log.py job create|update|end, job_run.py, hook.py for an Agent call, campaign_wait.sh with stress_stream.py): {now, running,
                                       counts}. A running or waiting job whose owner_pid is gone (checked when the registry changes and once a minute) becomes stopped,
                                       'owner gone'. /api/state carries the registry (the last 24 hours) and the stream sends 'reg' when it changes. Nothing is scanned.
-                                      (10 Dec) TASKS, what the owner sees (common.task_view: declared tasks, log.py task; one fallback task per job no task covers;
+                                      TASKS, what the owner sees (common.task_view: declared tasks, log.py task; one fallback task per job no task covers;
                                       a Workflow's agents each their own job and task, never the run's): /api/state carries them (tasks) and the stream sends 'tasks'.
                                       POST /api/control {action 'pause'|'resume', task, targets} pauses the agents serving a task; POST /api/inbox {.., tasks} carries
                                       the tasks attached to a message (the page's chips) to the coordinator
-  GET|POST /api/settings              SETTINGS (5 Dec): {model}, the model the in-browser console (next) starts agents with: data/settings.json (not this VS Code session)
+  GET|POST /api/settings              SETTINGS: {model}, the model the in-browser console (next) starts agents with: data/settings.json (not this VS Code session)
   GET  /api/usage                     SETTINGS: tokens per day (7 days) and per job today from this project's transcripts (sessions and subagents), the stress server's hours and USD per day
-  GET  /order/<folder>/<file>          BOM (5 Dec): a file of v10/ORDER (DXF, STEP, STL downloaded; a PDF opens inline): only files inside it (real paths: a link out is refused), never hidden ones; read-only
+  GET  /order/<folder>/<file>          BOM: a file of v10/ORDER (DXF, STEP, STL downloaded; a PDF opens inline): only files inside it (real paths: a link out is refused), never hidden ones; read-only
   GET  /api/img?r=<folder>&p=<path>&s=t|f   a picture inside a watched folder: s=t a small cached JPEG thumbnail (macOS sips), s=f the picture itself. Anything else: 404
   POST /api/issues                    {title, text, parts, viewpoint, markup, snapshot (PNG data URL), author} -> data/issues/<id>/issue.json + snapshot.png
   PATCH /api/issues/<id>              {status, comment, author, snapshot}: status open -> in progress -> ready for review -> closed, or reopened; comments from owner or claude
   POST /api/reviewed                  {prints: {id: [geometry crc, mass g, cg]}, first}: the owner's review checkpoint -> data/reviewed.json {t, design, prints}
   POST /api/selection                 {id, at, vp}: the part selected in the page and the point clicked on it -> data/selection.json (log.py sel)
   POST /api/control                   PAUSE {action 'pause', target {sid, actor, main, label}, parts, note, minutes} or RESUME {action 'resume', id}: data/control.json (control.py)
-  POST /api/loads                     LOADS (v5): the owner's edit of a load case {case, text, feet [{x, z, kN}], g} -> data/loads_edit.json + a message to the coordinator (fea8.py unchanged)
+  POST /api/loads                     LOADS: the owner's edit of a load case {case, text, feet [{x, z, kN}], g} -> data/loads_edit.json + a message to the coordinator (fea8.py unchanged)
   POST /api/inbox                     MESSAGE / SKETCH {to, parts, text, sketch (PNG data URL)}: data/inbox.jsonl (+ data/sketches/<id>.png); hook.py hands it to that agent once
-  GET  /api/approvals                 (9 Dec) the APPROVALS QUEUE of the board (approvals.py: data/approvals/<id>.json): open items and those ended in 24 h, the setting, the
+  GET  /api/approvals                 the APPROVALS QUEUE of the board (approvals.py: data/approvals/<id>.json): open items and those ended in 24 h, the setting, the
                                       services; /api/state carries it and the stream sends 'approvals' when the queue changes. GET /api/approvals/<id>/file/<name>: a saved result
   POST /api/approvals                 a new item (an agent or a script; approvals.py add is the usual way) · POST /api/approvals/<id>/approve|decline, /api/approvals/approve-all
                                       {ids}, /api/approvals/settings {autoQuotes}: the owner's click only (the token, and a same-origin browser request with an Origin)
-  GET  /api/server                    (12 Dec) {started, stale, changed, held}: has the code under this server, or under the running console, changed since it
+  GET  /api/server                    {started, stale, changed, held}: has the code under this server, or under the running console, changed since it
                                       started (CodeWatch)? NEEDS YOU then shows 'The builder was updated' with RESTART; held: why the last RESTART did not go ahead
-  POST /api/restart {project}         (12 Dec) RESTART: the owner's click only (the board's token, or the project page's with its project, and an Origin);
+  POST /api/restart {project}         RESTART: the owner's click only (the board's token, or the project page's with its project, and an Origin);
                                       202, then a console with old code ends when idle (the next message starts the new code) and the server runs again as it
                                       was started (os.execv; launchd's job starts it if that fails); the page waits for a new 'started' and reloads. 409 {error}
                                       while a stress run runs here or that console is answering (the item says why). Never by itself while the owner works
-CONSOLE (5 Dec): the page's own Claude session, console.py (its own process: the Claude Agent SDK in v10/work/.venv; started here on the first message, it outlives a restart
+CONSOLE: the page's own Claude session, console.py (its own process: the Claude Agent SDK in v10/work/.venv; started here on the first message, it outlives a restart
 of this server); serve.py talks to it over its Unix socket (common.console_sock()) and streams what it writes (data/console/stream.jsonl):
   GET  /api/console/stream?token=     server-sent events 'c' (one line of the stream each, its seq as the event id: a reconnect resumes after Last-Event-ID; first the current
                                       conversation, text deltas folded into their final blocks) and 'proc' {up} every 3 s
   GET  /api/console/status            {up, st, busy, session, conv, model, asks} or {up: false, venv}
   POST /api/console/send {text} · /api/console/interrupt · /api/console/new · /api/console/decide {id, allow, note}   (send and new start console.py when it is not running)
-CLOSE (15 Dec): when this server ends for real (SIGTERM, SIGINT, SIGHUP; in app mode, BOARD_PARENT_PID set by the Mac app, when that process is
+CLOSE: when this server ends for real (SIGTERM, SIGINT, SIGHUP; in app mode, BOARD_PARENT_PID set by the Mac app, when that process is
 gone) every agent and job it or its agents started ends too, in about 5 s: a running turn stops as with STOP ('Stopped: the builder was closed.',
 its queued messages wait for the next start), then the console, the brief preparations, guide builds, question timers, board PDF builds and
 approved quotes (closing.py). A RESTART (os.execv, the same process) stops nothing.
@@ -56,20 +56,20 @@ SECURITY: no CORS (no Access-Control-* header ever; a preflight gets 501). LOOPB
 (no DNS rebinding) and an Origin, if sent, the same. Every POST and PATCH: a JSON body and the per-start token this server writes into the page it serves (<meta name="board-token">),
 in the X-Board-Token header; the console's requests also: the token (the stream: ?token=, EventSource sends no headers), Sec-Fetch-Site same-origin when sent, and a
 POST an Origin. A page from before a restart holds an old token: 403 {reload: true}. The page may not be framed (X-Frame-Options DENY).
-WI-FI (6 Dec): a second listener on this Mac's Wi-Fi address, same port (looked up every 10 s, bound again when it changes; --no-lan: none), plain HTTP like a 3D printer's
+WI-FI: a second listener on this Mac's Wi-Fi address, same port (looked up every 10 s, bound again when it changes; --no-lan: none), plain HTTP like a 3D printer's
 page. Host must be that address, the Wi-Fi address in the local settings (BOARD_LAN_ADDRESS) or this Mac's .local name (Origin, if sent, one of them too), and every request must come from a PAIRED device: its cookie
-fb_device (HttpOnly, SameSite=Strict, 400 days) holds a random 256-bit key whose SHA-256 is in data/devices.json. Anything else gets a tiny 'not paired' page (403) and no data.
+fb_device (HttpOnly, SameSite=Strict, under vibeFab's https name Lax, 400 days) holds a random 256-bit key whose SHA-256 is in data/devices.json. Anything else gets a tiny 'not paired' page (403) and no data.
 On top: the same token and console checks as loopback; a revoked device's open streams end within ~2 s.
   GET  /pair?code=<22 characters>      a one-time pairing link (log.py pair, or Settings on this Mac): 128 random bits, valid 30 minutes; shows PAIR THIS DEVICE (a link
                                       preview fetching it spends nothing)
   POST /pair  code=...                 spends the code (single use), sets the cookie, opens the dashboard. 8 failed tries per address (24 from all) in 10 minutes: 429
-  POST /pair  short=...                (13 Dec) the 6 characters the Projects page shows under its QR, typed on the 'not paired' page (an app on a phone's home screen keeps
+  POST /pair  short=...                the 6 characters the Projects page shows under its QR, typed on the 'not paired' page (an app on a phone's home screen keeps
                                       its own cookies): the same pairing as the link (one use spends both, the same expiry); 5 wrong ones per address (24 from all) in
                                       5 minutes: 429. Neither code is ever logged
   GET  /api/devices                   {devices: [{id, name, ip, t, seen}], me (this device's id), mac (asked on this Mac), lan {ip, name, port, on}}
   POST /api/devices/pair              this Mac only: a new pairing code {links: [with the Wi-Fi address, with the .local name], exp, short (the code to type)}
   GET  /manifest.webmanifest, /sw.js, /apple-touch-icon.png, /icon-192.png, /icon-512.png, /icon-maskable-512.png
-                                      (13 Dec) the installable app (project_http.APP_FILES): no data in them, so served without pairing
+                                      the installable app (project_http.APP_FILES): no data in them, so served without pairing
   POST /api/devices/revoke {id}       unpair a device (from this Mac or a paired device)
 /api/state and the stream ('steer') also carry the pauses, the messages with their delivery, the plan (data/plan.json, log.py plan) and the job titles (data/jobs.json, log.py job);
 each picture carries its sidecar <picture>.json (meta: parts, kind, what, agent) when it has one.
@@ -85,6 +85,7 @@ Only this page talks to it: Host must be one of the listener's names (above), an
 from functools import lru_cache
 from importlib.util import find_spec
 import os, sys, re, json, base64, math, time, glob, hashlib, argparse, threading, subprocess, webbrowser, datetime, secrets, hmac, socket
+import ipaddress          # the home network needs no pairing: serve.Handler._heimnetz
 # (14 Dec, a first slicer Enable on a Mac: Docker 'error getting credentials - err: exec: "docker-credential-desktop": executable file
 # not found in $PATH') a dashboard started at login (a LaunchAgent) has launchd's short PATH (/usr/bin:/bin:/usr/sbin:/sbin): the usual folders
 # of this computer's tools join it, after it, so the tools this server and its helpers call by name (Docker and its credential store, Homebrew's
@@ -98,6 +99,10 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as W
 from pathlib import Path
+if os.environ.get('VIBE_SERVER_MODE') == '1' and __name__ == '__main__':          # What is handed to the compute server is recorded, and what the last start left there is taken back
+    import werkstatt_einrichtung; werkstatt_einrichtung.einrichten()          # (whose workshop it is: name, language, keys and addresses, before anything asks for them)
+    import rk_dienst; rk_dienst.einrichten()
+import werkstatt_vorrang; werkstatt_vorrang.einrichten()          # Whose calculation it is is decided once, by where it began
 import project_http
 import projects
 import approvals
@@ -194,6 +199,12 @@ def console_stop(limit=40):
     return 'The console did not stop: restart again.'
 
 
+def _line_of(p):
+    try:
+        with open(p) as f: return f.readline().strip()
+    except OSError: return ''
+
+
 def end_own_jobs():
     """(12 Dec) at the start nothing runs under this process yet: a job still running in its name is from before RESTART (os.execv keeps
     the PID, so the owner sweep would think it alive forever, e.g. a stress run whose start was cut short): it ends, stopped"""
@@ -201,6 +212,29 @@ def end_own_jobs():
         if j.get('owner_pid') == os.getpid() and j.get('state') in ('queued', 'running', 'waiting'):
             try: W.job_update(j['id'], state='stopped', result='ended: the dashboard restarted', step='ended: the dashboard restarted')
             except (OSError, ValueError): pass
+
+
+def end_helpers():
+    """Programs this server runs only for their result (a picture, a course, a film) have nobody left waiting for them after RESTART: they end. Agents, the console and the engine at the mill have a session of their own (start_new_session) and keep running"""
+    me, mine = os.getpid(), os.getsid(0)
+    def below():
+        kids = {}
+        for p in glob.glob('/proc/[0-9]*/stat'):
+            try:
+                with open(p) as f: a = f.read().rsplit(')', 1)[1].split()
+                pid = int(p.split('/')[2]); kids.setdefault(int(a[1]), []).append((pid, int(a[3]), a[0]))
+            except (OSError, IndexError, ValueError): pass
+        out, more = [], [me]
+        while more:
+            new = [pid for q in more for pid, sid, state in kids.get(q, []) if sid == mine and state != 'Z']
+            out += new; more = new
+        return out
+    for sig, wait in ((signal.SIGTERM, 1.5), (signal.SIGKILL, .5)):
+        for pid in below():
+            try: os.kill(pid, sig)
+            except OSError: pass
+        t = time.time()
+        while below() and time.time() - t < wait: time.sleep(.05)
 
 
 def restart_later(delay=0.4):
@@ -221,6 +255,11 @@ def restart_later(delay=0.4):
             for s in (sys.stdout, sys.stderr):
                 try: s.flush()
                 except Exception: pass
+            if SERVER_MODE:
+                try:
+                    import werkstatt_rechenbuch; werkstatt_rechenbuch.ENDET[0] = True
+                    end_helpers()
+                except Exception as e: print('restart: helpers: %s' % e, flush=True)
             args = sys.argv[1:] + ([] if '--no-browser' in sys.argv else ['--no-browser'])          # (the page that asked reloads itself: no new tab)
             try: os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + args)
             except OSError as e:
@@ -247,6 +286,8 @@ def close_on(srv):
     for name in ('SIGTERM', 'SIGINT', 'SIGHUP'):
         s = getattr(signal, name, None)
         if s is not None and signal.getsignal(s) != signal.SIG_IGN: signal.signal(s, lambda n, f: ask(n, signal.Signals(n).name))
+    if hasattr(signal, 'SIGUSR2'):          # New code was installed from outside: the same process keeps running with it (restart_later). The container stays, and so does whatever runs beside this server: the engine at the mill, the test browser
+        signal.signal(signal.SIGUSR2, lambda n, f: restart_later(0))
     closing.watch_parent(lambda: ask(None, 'its app is gone'))
 
 
@@ -610,7 +651,7 @@ def packed_case(filename,mtime,size,quantum,digest):
 
 
 
-SETTINGS = os.path.join(W.DATA, 'settings.json'); MODELS = ('claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5')
+SETTINGS = os.path.join(W.DATA, 'settings.json'); MODELS = ('claude-opus-5-6', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5')
 
 
 SNAPS = os.path.realpath(os.path.join(W.DATA, 'snaps')); SNAP_RE = re.compile(r'^snap_\d{8}_\d{6}_[0-9a-f]{6}\.png$')          # (12 Dec, coherence walk 19: the PARAMETRIC panel's /api/parametric went, nothing called it)
@@ -890,6 +931,24 @@ def console_history(since):
 
 
 # ---------------------------------------------------------------- THE WI-FI (6 Dec): a second listener for paired devices, the pairing pages, failed tries
+class Dienst(ThreadingHTTPServer):          # A phone that has gone away is not an error; every real one is recorded (werkstatt_pannen.py)
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        e = sys.exc_info()[1]
+        if isinstance(e, (ConnectionError, TimeoutError)): return
+        super().handle_error(request, client_address)
+        try: import werkstatt_pannen; werkstatt_pannen.server(e, 'server')
+        except Exception as x: print('pannen: %s' % x, flush=True)
+
+
+def _faden_bricht(a):          # (a watcher that dies in the background: until now nobody heard of it)
+    if a.exc_type is SystemExit: return
+    threading.__excepthook__(a)
+    try: import werkstatt_pannen; werkstatt_pannen.server(a.exc_value, 'im Hintergrund: %s' % (a.thread.name if a.thread else ''))
+    except Exception as x: print('pannen: %s' % x, flush=True)
+
+
 class LanListener:
     """the Wi-Fi listener: this Mac's Wi-Fi address (common.wifi_ip), the same port; looked up every 10 s, bound again when the address changes, none while there is none"""
     def __init__(self): self.port, self.ip, self.srv = W.PORT, '', None
@@ -902,7 +961,7 @@ class LanListener:
                 if ip != self.ip or (ip and not self.srv):
                     self.stop(); self.ip = ''
                     if ip:
-                        s = ThreadingHTTPServer((ip, self.port), LanHandler); s.daemon_threads = True; s.lan = True
+                        s = Dienst((ip, self.port), LanHandler); s.daemon_threads = True; s.lan = True
                         threading.Thread(target=s.serve_forever, name='wifi-serve', daemon=True).start(); self.srv = s
                         print('Wi-Fi: http://%s:%d/ and http://%s:%d/ (paired devices only)' % (ip, self.port, W.local_name(), self.port), flush=True)
                     self.ip = ip; told = ''
@@ -916,6 +975,56 @@ class LanListener:
 
 
 LANW = LanListener(); SEEN = {}; SAVED = {}; REFUSED = [0.0]
+# SERVER MODE: the builder runs in a container on a home server, where no one sits at 'this Mac' (loopback). A device
+# paired over the network may then make pairing codes too (Settings > Devices shows its QR), so a paired laptop pairs the iPad and the phone.
+SERVER_MODE = os.environ.get('VIBE_SERVER_MODE') == '1'
+# its https name behind the home proxy (a secure page: the phone's camera and microphone work there): Host is the name
+# without a port, Origin https://<name>. Empty: none.
+PUBLIC_HOST = (os.environ.get('VIBE_PUBLIC_HOST') or '').strip().lower() if SERVER_MODE else ''
+HOME_NO_PAIRING = os.environ.get('VIBE_HEIMNETZ_OHNE_KOPPELN', '1') == '1'          # Handler._heimnetz
+PROXY_IPS = {x.strip() for x in (os.environ.get('VIBE_PROXY_IPS') or '').split(',') if x.strip()}          # NPM: its requests are the internet's
+# The home network's own nets: the main LAN (Tailscale arrives as its relay's LAN address) and the two VPN nets. Not the guest or IoT network: a device there pairs as before
+HOME_NETS = tuple(ipaddress.ip_network(x.strip(), strict=False) for x in (os.environ.get('VIBE_HEIMNETZE') or '127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7,fe80::/10').split(',') if x.strip())
+SICHT_META = re.compile(rb'(<meta name="viewport" content=")([^"]*)"')          # (every page: the keyboard makes it smaller instead of lying over it. vibe-tastatur.js)
+HOME_PATH_RE = re.compile(r'^/(?![/\\])[\x21-\x7e]*$')          # (/heim's weiter: a path of this site, never //elsewhere)
+# the pages' fixed labels in the owner's language: de.js, an overlay of exact labels (VIBE_LANG, in server mode German)
+LANG_SCRIPT = (b'<link rel="stylesheet" href="/project-assets/vibe-schale.css"><link rel="stylesheet" href="/project-assets/vibe-push.css">' if SERVER_MODE else b'') + \
+    (b'<script defer src="/project-assets/vibe-icons.js"></script><script defer src="/project-assets/vibe-bausteine.js"></script><script defer src="/project-assets/vibe-tools.js"></script><script defer src="/project-assets/vibe-drei.js"></script><script defer src="/project-assets/vibe-push.js"></script>' if SERVER_MODE else b'')
+# (vibeFab) what only a project's own page uses: the start page and the workshop do without it
+PROJEKT_SCRIPT = (b'<script defer src="/project-assets/vibe-sagen.js"></script><script defer src="/project-assets/vibe-skizze.js"></script><script defer src="/project-assets/vibe-stimme.js"></script><script defer src="/project-assets/vibe-edit.js"></script><script defer src="/project-assets/vibe-stift.js"></script><script defer src="/project-assets/vibe-bewegung.js"></script><script defer src="/project-assets/vibe-kabel.js"></script><script defer src="/project-assets/vibe-platine.js"></script><script defer src="/project-assets/vibe-griffe.js"></script><script defer src="/project-assets/vibe-schale.js"></script><script defer src="/project-assets/vibe-staende.js"></script><script defer src="/project-assets/vibe-einkauf.js"></script><script defer src="/project-assets/vibe-plan.js"></script><script defer src="/project-assets/vibe-tragen.js"></script><script defer src="/project-assets/vibe-fertigen.js"></script><script defer src="/project-assets/vibe-laden.js"></script><script defer src="/project-assets/vibe-slicer.js"></script><script defer src="/project-assets/vibe-spannen.js"></script><script defer src="/project-assets/vibe-cam.js"></script><script defer src="/project-assets/vibe-rund.js"></script>' if SERVER_MODE else b'')          # (vibeFab: the project's Render and image-prompt buttons)
+
+
+def _sprache():
+    """the pages' language: the program's own pages are German and Own Everything's English, so each gets the other's labels laid over it (de.js, or en.js with its dictionary)"""
+    try:
+        import werkstatt_einrichtung as E
+        s = E.sprache()
+    except Exception: s = os.environ.get('VIBE_LANG') or ('de' if SERVER_MODE else '')
+    return (b'<script src="/project-assets/vibe-en.js"></script><script src="/project-assets/en.js"></script>' if s == 'en' and SERVER_MODE else b'', b'<script defer src="/project-assets/de.js"></script>' if s == 'de' else b'')
+
+
+def _wer():
+    """who uses it, which machines there are, which language: for the page's own scripts (vibe-wer.js)"""
+    if not SERVER_MODE: return b''
+    try:
+        import werkstatt_einrichtung as E
+        return ('<meta name="vibe" content="%s">' % hesc(json.dumps(E.seite(), ensure_ascii=False), quote=True)).encode()
+    except Exception as e:
+        print('wer: %s: %s' % (type(e).__name__, str(e)[:160]), flush=True); return b''
+
+
+HEIMNAME = re.compile(r'(?:localhost|[a-z0-9-]+|[a-z0-9.-]+\.(?:local|lan|home|internal|localdomain|home\.arpa|fritz\.box|speedport\.ip))\Z')
+
+
+def home_name(host):
+    """is this Host a name only a home network can have: an address of a private net, localhost, a computer's bare name, .local and the like? In a container the page cannot know under which of them it is reached. A name of the
+    internet (another site's, turned to this address: DNS rebinding) never is one; VIBE_NAMEN lists others that are the owner's"""
+    h = str(host or '').lower().rsplit(':', 1)[0] if not str(host or '').endswith(']') else str(host)
+    try:
+        ip = ipaddress.ip_address(h.strip('[]'))
+        return any(ip in n for n in HOME_NETS) or ip.is_loopback
+    except ValueError:
+        return bool(HEIMNAME.match(h)) or h in {x.strip().lower() for x in (os.environ.get('VIBE_NAMEN') or '').split(',') if x.strip()}
 
 
 def lan_names():
@@ -965,6 +1074,8 @@ NOT_PAIRED = ('<h1>Not paired</h1><p>This device is not paired with the work das
               '<form method="post" action="/pair"><label for="short">Enter the code shown on your Mac</label><input id="short" name="short" required maxlength="9" '
               'autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">'
               '<button class="b" type="submit">PAIR THIS DEVICE</button></form><p><small>Pair it from the Mac: scan the code on its Projects page.</small></p>')
+FREMD = ('<h1>vibeFab</h1><p>Dieses Gerät kenne ich noch nicht.</p><p>Öffne vibeFab einmal zu Hause im WLAN. Danach geht es auch unterwegs.</p>'
+         '<a class="b" href="/">Nochmal versuchen</a>')
 WRONG_CODE = '<p class="e" role="alert">That code is not valid: it was used already, has expired (30 minutes) or is mistyped.</p>'
 NOT_VALID = ('<h1>Link not valid</h1><p>This pairing link was used already, has expired (30 minutes) or is mistyped.</p>'
              '<p><small>Scan the new code on the Mac’s Projects page, or make one with python3 v10/work/log.py pair.</small></p>')
@@ -986,11 +1097,32 @@ def tiny(title, body, head=''):
 class Handler(BaseHTTPRequestHandler):
     server_version = 'board-work/1'
     dev = None                                                                  # (the Wi-Fi listener: this request's paired device)
+    _key = ''                                                                   # (and the key it came with)
+    begonnen = False          # (has the answer to this request begun? project_http.dispatch)
+
+    def send_response(self, *a, **k):
+        self.begonnen = True
+        return super().send_response(*a, **k)
 
     def log_message(self, fmt, *args): pass                                     # quiet: the dashboard is the log
 
     def _send(self, code, body, ctype='application/json', extra=None, cache='no-store'):
         b = body if isinstance(body, bytes) else (json.dumps(body) if ctype == 'application/json' else body).encode()
+        if ctype == 'text/html' and LANG_SCRIPT and b'</head>' in b and b'/project-assets/vibe-icons.js' not in b:          # the labels in the owner's language
+            oben, unten = _sprache()
+            if oben: b = b.replace(b'<head>', b'<head>' + oben, 1).replace(b'<html lang="de"', b'<html lang="en"', 1)
+            b = b.replace(b'</head>', _wer() + unten + LANG_SCRIPT + (PROJEKT_SCRIPT if str(getattr(self, 'path', '')).startswith('/p/') else b'') + b'</head>', 1)
+        if SERVER_MODE:          # (vibeFab: the phone keeps the page's files under the mark of their content; long text travels packed)
+            import gzip
+            import seiten_marken
+            if ctype == 'text/html' and b'/project-assets/' in b:
+                if b'<head>' in b and b'vibe-netz.js' not in b: b = b.replace(b'<head>', b'<head><script src="/project-assets/vibe-netz.js"></script><script defer src="/project-assets/vibe-wer.js"></script><script defer src="/project-assets/vibe-tastatur.js"></script><script defer src="/project-assets/vibe-leiste.js"></script>', 1)
+                b = SICHT_META.sub(lambda m: m[0] if b'interactive-widget' in m[2] else m[1] + m[2] + b', interactive-widget=resizes-content"', b, count=1)
+                b = seiten_marken.marken(b)
+            if len(b) > 2000 and ctype.startswith(('text/', 'application/json')) and 'Content-Encoding' not in (extra or {}) and seiten_marken.nimmt_gzip(self):
+                b = gzip.compress(b, 1 if len(b) > 150000 else 5); extra = dict(extra or {}, **{'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
+        if self._key and code == 200 and ctype == 'text/html' and self._proxied() and self.headers.get('Sec-Fetch-Mode') == 'navigate' and 'Set-Cookie' not in (extra or {}):
+            extra = dict(extra or {}, **{'Set-Cookie': self._keks(self._key)})          # A page load renews it for 400 days, and an older cookie loses its Strict
         self.send_response(code); self.send_header('Content-Type', ctype + ('; charset=utf-8' if ctype.startswith(('text/', 'application/json')) else ''))
         self.send_header('Content-Length', str(len(b))); self.send_header('Cache-Control', cache)
         for k, v in (extra or {}).items(): self.send_header(k, v)
@@ -1009,16 +1141,74 @@ class Handler(BaseHTTPRequestHandler):
         p = self.server.server_address[1]; h = self.headers.get('Host'); o = self.headers.get('Origin')
         if self._lan(): ok = {'%s:%d' % (x, p) for x in lan_names()}; h = (h or '').lower(); o = o.lower() if o else o
         else: ok = {'127.0.0.1:%d' % p, 'localhost:%d' % p}
+        if self._lan() and PUBLIC_HOST and h == PUBLIC_HOST:          # (vibeFab: through the https proxy)
+            return o is None or o == 'https://' + PUBLIC_HOST
+        if SERVER_MODE and self._lan() and home_name(h): return o is None or o == 'http://' + h          # (whatever port the container has outside)
         return h in ok and (o is None or o in {'http://' + x for x in ok})
+
+    def _heimnetz(self):
+        """On the server, a device in the home network needs no pairing: its own address is in HOME_NETS, the server's own LAN name is the Host, and it connects straight to this listener. Through the https proxy this never happens by itself: NPM takes X-Real-IP from ~270 CDN ranges as the visitor's address, so a request from the internet can look like the home network there. Such a device pairs itself in one hop instead, with no code to type: _notpaired sends it to /heim straight to this listener."""
+        if not (SERVER_MODE and HOME_NO_PAIRING) or self._proxied(): return False
+        if any(self.headers.get(k) for k in ('X-Forwarded-For', 'X-Forwarded-Host', 'X-Real-IP', 'Forwarded', 'Via', 'CF-Connecting-IP')): return False
+        try: ip = ipaddress.ip_address(self.client_address[0])
+        except ValueError: return False
+        ip = getattr(ip, 'ipv4_mapped', None) or ip
+        return any(ip in n for n in HOME_NETS)
+
+    def _proxied(self):
+        """through the https proxy: NPM's address, or the https name as Host"""
+        return self.client_address[0] in PROXY_IPS or bool(PUBLIC_HOST and (self.headers.get('Host') or '').lower() == PUBLIC_HOST)
+
+    def _peer(self):
+        """the device's address for the device list: through NPM the one it saw (X-Real-IP), else the connection's"""
+        p = self.client_address[0]
+        return (self.headers.get('X-Real-IP') or p).strip()[:60] if p in PROXY_IPS else p
+
+    @staticmethod
+    def _keks(key):
+        """What a device is known by, under the https name. Lax, not Strict: when the app is opened by the phone itself or by another app, the browser treats the first page load as coming from elsewhere and holds a strict cookie back, so the phone looked like a stranger. A page load changes nothing here (every POST names this page's Origin and its token), and no other site can read what it brings"""
+        return '%s=%s; Path=/; Max-Age=%d; HttpOnly; Secure; SameSite=Lax' % (W.DEV_COOKIE, key, 400 * 86400)
+
+    def _heimweg(self):
+        """Where a page opened through the https name, on a device not paired, goes to prove it is at home: this listener's own LAN address, /heim (only for a browser's page load, never a fetch or the API; not again right after /heim, so never a loop). None: not applicable here"""
+        if not (SERVER_MODE and HOME_NO_PAIRING and PUBLIC_HOST and self._lan() and self.command == 'GET' and self._proxied()): return None
+        mode = self.headers.get('Sec-Fetch-Mode'); dest = self.headers.get('Sec-Fetch-Dest')
+        if not (mode == 'navigate' or (mode is None and 'text/html' in (self.headers.get('Accept') or ''))) or dest not in (None, 'document', 'empty'): return None          # (empty: a page load the service worker, sw.js, hands on)
+        if urlparse(self.headers.get('Referer') or '').path == '/heim': return None
+        lan = W.HOME_IP or LANW.ip; weiter = self.path if HOME_PATH_RE.match(self.path or '') else '/'
+        if not lan or urlparse(weiter).path == '/heim': return None
+        return 'http://%s:%d/heim?weiter=%s' % (lan, self.server.server_address[1], quote(weiter, safe=''))
+
+    def _heim(self):
+        """GET /heim: the home network's one hop to the https name. Straight to this listener from a home address (_heimnetz): issues a pairing code (one use, 2 minutes) and redirects to https://<name>/heim?code=…. There (through the proxy): that code pairs this browser as /pair would after its click, and the requested page opens. Anything else: the Not paired page"""
+        q = parse_qs(urlparse(self.path).query); weiter = (q.get('weiter') or ['/'])[0]
+        if not HOME_PATH_RE.match(weiter) or urlparse(weiter).path == '/heim': weiter = '/'
+        if not (SERVER_MODE and HOME_NO_PAIRING and PUBLIC_HOST and self._lan()): return self._tiny(403, 'Not paired', NOT_PAIRED % '')
+        if not self._proxied():
+            if not self._heimnetz(): return self._tiny(403, 'Not paired', NOT_PAIRED % '')
+            code = W.pair_code(ttl=120)[0]
+            return self._send(303, b'', extra={'Location': 'https://%s/heim?code=%s&weiter=%s' % (PUBLIC_HOST, code, quote(weiter, safe='')),
+                                               'Referrer-Policy': 'no-referrer'})
+        ip = self._peer()
+        if TRIES.blocked(ip): return self._tiny(429, 'Too many tries', TOO_MANY)
+        r = W.pair_redeem((q.get('code') or [''])[0], device_name(self.headers.get('User-Agent')) + ' · Heimnetz', ip)
+        if not r:
+            TRIES.fail(ip); return self._tiny(403, 'Not paired', NOT_PAIRED % '')
+        dev, key = r; SEEN[dev['id']] = (time.time(), ip); SAVED[dev['id']] = time.time()
+        W.add_event('owner', 'pair', 'dashboard', 'paired %s (%s) from the home network' % (dev['name'], ip))
+        return self._tiny(200, 'Paired', PAIRED % hesc(dev['name']), '<meta http-equiv="refresh" content="0;url=%s">' % hesc(weiter),
+                          {'Set-Cookie': self._keks(key)})
 
     def _device(self):
         """loopback (this Mac): True. The Wi-Fi: the paired device whose key is in the request's cookie fb_device, else None"""
         if not self._lan(): return True
+        self.dev, self._key = None, ''
+        if self._heimnetz(): return {'id': 'heimnetz', 'name': 'Heimnetz'}          # (not self.dev: no device record to keep alive)
         for c in (self.headers.get('Cookie') or '').split(';'):
             k, _, v = c.strip().partition('=')
             d = W.device_of(v.strip()) if k == W.DEV_COOKIE else None
             if not d: continue
-            self.dev = d; now = time.time(); ip = self.client_address[0]; SEEN[d['id']] = (now, ip)
+            self.dev, self._key = d, v.strip(); now = time.time(); SEEN[d['id']] = (now, ip := self._peer())
             if now - SAVED.get(d['id'], 0) > 600 or d.get('ip') != ip:          # (its last request: written at most every 10 minutes)
                 SAVED[d['id']] = now
                 try: W.device_seen(d['id'], now, ip)
@@ -1032,13 +1222,20 @@ class Handler(BaseHTTPRequestHandler):
     def _notpaired(self):
         """the Wi-Fi without a paired device's cookie (or with a wrong Host): no data, ever"""
         if urlparse(self.path).path.startswith('/api/'): return self._send(403, dict(error='not paired'), extra=TINY_H)
-        return self._tiny(403, 'Not paired', NOT_PAIRED % '')
+        weg = self._heimweg()
+        if weg: return self._send(303, b'', extra={'Location': weg, 'Referrer-Policy': 'no-referrer'})          # At home, no code to type
+        if not SERVER_MODE: return self._tiny(403, 'Not paired', NOT_PAIRED % '')
+        if time.time() - REFUSED[0] > 5:          # Why the user sees this page: what the browser said about the load, never the key
+            REFUSED[0] = time.time(); s = lambda k: self.headers.get('Sec-Fetch-' + k)
+            print('unknown device: %s %s %s site=%s mode=%s dest=%s cookie=%s' % (self._peer(), device_name(self.headers.get('User-Agent')), urlparse(self.path).path[:60], s('Site'), s('Mode'), s('Dest'), W.DEV_COOKIE + '=' in (self.headers.get('Cookie') or '')), flush=True)
+        return self._tiny(403, 'vibeFab', FREMD)
 
     def _pair(self, post):
         """GET /pair?code=: PAIR THIS DEVICE (nothing spent: a link preview cannot use the code up); POST /pair code=: the code spent, the cookie set, the dashboard next.
         (13 Dec) POST /pair short=: the code typed on the Not paired page pairs the same way (one use with its link); after 5 wrong ones from an address
         it waits 5 minutes. Neither code is ever logged"""
         if not self._lan(): return self._tiny(200, 'This Mac', MAC_PAGE)
+        if SERVER_MODE: return self._notpaired()          # No pairing by QR code or typed code; at home /heim lets a device in by itself
         ip = self.client_address[0]
         if TRIES.blocked(ip): return self._tiny(429, 'Too many tries', TOO_MANY)
         typed = False
@@ -1073,7 +1270,7 @@ class Handler(BaseHTTPRequestHandler):
         for x in L:
             s = SEEN.get(x['id'])
             if s and s[0] > float(x.get('seen') or 0): x['seen'], x['ip'] = round(s[0], 1), s[1]
-        return dict(devices=L, me=self.dev['id'] if isinstance(self.dev, dict) else None, mac=not self._lan(), lan=dict(ip=LANW.ip, name=W.local_name(), port=LANW.port, on=bool(LANW.srv)))
+        return dict(devices=L, me=self.dev['id'] if isinstance(self.dev, dict) else None, mac=not self._lan() or SERVER_MODE, lan=dict(ip=LANW.ip, name=W.local_name(), port=LANW.port, on=bool(LANW.srv)))
 
     def _tok(self, q=None):
         """the page's per-start token: the X-Board-Token header (or ?token= on the console's stream)"""
@@ -1124,11 +1321,19 @@ class Handler(BaseHTTPRequestHandler):
             'Content-Security-Policy':"frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
             'X-Content-Type-Options':'nosniff'})
 
-    def do_GET(self):
+    def do_GET(self):          # A page that is being shown; what the user has just opened to look at is their own wish
+        q = urlparse(self.path)
+        with werkstatt_vorrang.nutzer(2 if q.path.startswith('/werkstatt/') and re.search(r'(?:^|&)was=(?:drei|schau|titelkarte|archivdruck)(?:&|$)', q.query or '') else 1):
+            return self._get()
+
+    def _get(self):
         u = urlparse(self.path); path = u.path
+        if self._lan() and self._proxied() and self.headers.get('X-Forwarded-Proto') == 'http' and PUBLIC_HOST:          # http://<name> -> https
+            return self._send(308, b'', extra={'Location': 'https://%s%s' % (PUBLIC_HOST, self.path if (self.path or '').startswith('/') else '/')})
         if not self._ours(): return self._notpaired() if self._lan() else self._send(403, dict(error='only http://127.0.0.1:%d/ or http://localhost:%d/' % ((self.server.server_address[1],) * 2)))
         if project_http.matches(path): return project_http.dispatch(self, urlparse(self.path), TOKEN, LANW)
         if path == '/pair': return self._pair(False)
+        if path == '/heim': return self._heim()
         if not self._device(): return self._notpaired()
         try:
             if path in ('/', '/index.html'):
@@ -1189,7 +1394,16 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError) as e:
             return self._send(400, dict(error=str(e)))
 
-    def do_POST(self):
+    def do_HEAD(self):          # The workshop's speaker looks at a track before it fetches it; nothing else here answers HEAD
+        path = urlparse(self.path).path
+        if self._ours() and path.startswith('/werkstatt/ton/'): return project_http.dispatch(self, urlparse(self.path), TOKEN, LANW)
+        return self._send(405, b'')
+
+    def do_POST(self):          # The user has tapped something: whatever is calculated because of it goes before everything else
+        with werkstatt_vorrang.nutzer():
+            return self._post()
+
+    def _post(self):
         path = urlparse(self.path).path; con = path in ('/api/console/attachment', '/api/console/send', '/api/console/interrupt', '/api/console/new', '/api/console/decide')
         if not self._ours(): return self._notpaired() if self._lan() else self._send(403, dict(error='only this page writes here'))
         if project_http.matches(path): return project_http.dispatch(self, urlparse(self.path), TOKEN, LANW)
@@ -1222,7 +1436,8 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(d, dict): raise ValueError('a JSON object')
             if con: return self._send(202 if path.endswith('/send') else 200, console_post(path, d))
             if path == '/api/devices/pair':
-                if self._lan(): return self._send(403, dict(error='pairing links are made on the Mac'))
+                if SERVER_MODE: return self._send(404, dict(error='not found'))
+                if self._lan() and not SERVER_MODE: return self._send(403, dict(error='pairing links are made on the Mac'))
                 code, exp, short = W.pair_code(short=True); W.add_event('dashboard', 'pair', 'dashboard', 'pairing link made (Settings, one use, 30 min)')
                 return self._send(201, dict(links=W.pair_links(code, self.server.server_address[1], LANW.ip), exp=exp, short=short))
             if path == '/api/devices/revoke':
@@ -1361,6 +1576,9 @@ def main():
     PAGE = a.page; INJECT.extend(open(f).read() for f in a.inject)
     closing.started()          # (15 Dec) this run's name for everything it starts (BOARD_SERVER_PID, BOARD_SERVER_RUN): before a worker starts
     projects.initialize()
+    if SERVER_MODE:          # What still lies in the old places moves, before anything here reads or writes; then the nightly copy of the database
+        try: import werkstatt_ablage; werkstatt_ablage.beim_start()
+        except Exception as e: print('ablage: %s' % e, flush=True)
     project_http.project_queue.resume()
     os.makedirs(W.ISSUES, exist_ok=True)
     if not os.path.exists(W.PLAN): W.write_plan(dict(title='V9 FINAL', steps=[]))                # (the coordinator fills it: log.py plan)
@@ -1368,15 +1586,90 @@ def main():
     except Exception as e: print('part map not built: %s' % e)
     try: end_own_jobs()          # (12 Dec) a job in this PID's name is from before RESTART
     except Exception as e: print('jobs of the last start: %s' % e, flush=True)
-    srv = ThreadingHTTPServer(('127.0.0.1', a.port), Handler); srv.daemon_threads = True; srv.lan = False
+    threading.excepthook = _faden_bricht
+    srv = Dienst(('127.0.0.1', a.port), Handler); srv.daemon_threads = True; srv.lan = False
     threading.Thread(target=WATCH.run, name='pictures', daemon=True).start(); threading.Thread(target=owners_loop, name='owners', daemon=True).start(); threading.Thread(target=compute.recover, name='compute-recover', daemon=True).start()
     page_stamp()          # (13 Dec) the page's own code (dashboard_document, review_page: its SHELL_FILES) loaded now, with the page sources kept at the start
     CODE.check(); threading.Thread(target=CODE.loop, name='code-watch', daemon=True).start()          # (12 Dec) the code it started with
     if not a.no_lan: LANW.port = a.port; threading.Thread(target=LANW.run, name='wifi', daemon=True).start()
-    url = 'http://127.0.0.1:%d/' % a.port; print('work dashboard: %s  (Ctrl-C stops it)' % url, flush=True)
+    if SERVER_MODE:          # Kelvin updates: fetched and checked here, run only in the sealed box
+        try: import werkstatt_kelvin; werkstatt_kelvin.waechter()
+        except Exception as e: print('kelvin waechter: %s' % e, flush=True)
+        try: import werkstatt_schaubild; werkstatt_schaubild.waechter()          # While the mill works, a photo of what this job makes
+        except Exception as e: print('schaubild waechter: %s' % e, flush=True)
+        try: import werkstatt_rechenbuch; werkstatt_rechenbuch.waechter()          # Everything computed for the user is listed under "Rechnen", including what does not go through the compute server
+        except Exception as e: print('rechenbuch waechter: %s' % e, flush=True)
+        try: import werkstatt_rest; werkstatt_rest.waechter()          # What is left of a board after an order stays a workpiece, with its cut-outs
+        except Exception as e: print('rest waechter: %s' % e, flush=True)
+        try: import werkstatt_einstellungen; werkstatt_einstellungen.waechter()
+        except Exception as e: print('einstellungen:', e, flush=True)
+        try: import werkstatt_motor; werkstatt_motor.waechter()          # The engine at the mill, once it lives here
+        except Exception as e: print("fraesdienst:", e, flush=True)
+        try: import werkstatt_eingang; werkstatt_eingang.waechter()          # Every order for the mill is checked when it comes in, not when the user wants to start it
+        except Exception as e: print("eingang:", e, flush=True)
+        try: import werkstatt_wecken; werkstatt_wecken.waechter()          # A file that waits for the printer or the mill switches its power on
+        except Exception as e: print("wecken:", e, flush=True)
+        try: import werkstatt_ganzbild; werkstatt_ganzbild.waechter()          # A photo of the finished whole, from its FreeCAD model
+        except Exception as e: print("ganzbild:", e, flush=True)
+        try: import werkstatt_uebernehmen; werkstatt_uebernehmen.waechter()          # A project made elsewhere becomes a native one, without the agent
+        except Exception as e: print("ganzbild:", e, flush=True)
+        try: import werkstatt_fakten; werkstatt_fakten.waechter()          # What there is to tell about every job, worked out before a film of it is made
+        except Exception as e: print("fakten:", e, flush=True)
+        try: import werkstatt_aufnahme; werkstatt_aufnahme.waechter()          # The recording of a print that nobody has fetched
+        except Exception as e: print("aufnahme:", e, flush=True)
+        try: import werkstatt_vorschau; werkstatt_vorschau.waechter()          # Quick looks at the recordings, before the real film is made
+        except Exception as e: print("vorschau:", e, flush=True)
+        try: import werkstatt_werkbank; werkstatt_werkbank.waechter()          # The user's phone hears when the workbench is through
+        except Exception as e: print('werkbank waechter: %s' % e, flush=True)
+        try: import werkstatt_x2dvorrat; werkstatt_x2dvorrat.waechter()          # Old prints, one after the other made ready for the X2D
+        except Exception as e: print('x2dvorrat waechter: %s' % e, flush=True)
+        try: import werkstatt_tragen; werkstatt_tragen.waechter()          # What had been computed to hold is computed again when the user changes it
+        except Exception as e: print('tragen waechter: %s' % e, flush=True)
+        try: import werkstatt_heimat; werkstatt_heimat.waechter()          # Every print has a project
+        except Exception as e: print('heimat waechter: %s' % e, flush=True)
+        try: import werkstatt_bambu; werkstatt_bambu.waechter()          # German names for what came out of Bambu Studio
+        except Exception as e: print("bambu:", e, flush=True)
+        try: import werkstatt_vorfahrt; werkstatt_vorfahrt.waechter()          # A start goes before the nightly loading, and that continues afterwards
+        except Exception as e: print("vorfahrt:", e, flush=True)
+        try: import werkstatt_papierkorb; werkstatt_papierkorb.reste()
+        except Exception as error: print('papierkorb:', type(error).__name__, str(error)[:200], flush=True)
+        try: import werkstatt_zeit; werkstatt_zeit.waechter()          # Every job at the mill as something to move through in time, worked out as soon as it exists
+        except Exception as e: print('zeit waechter: %s' % e, flush=True)
+        try: import werkstatt_verbrauch; werkstatt_verbrauch.waechter()          # Every 15 minutes: what was printed, and what it took from which spool
+        except Exception as e: print('verbrauch waechter: %s' % e, flush=True)
+        try: import werkstatt_film; werkstatt_film.waechter()          # Time lapses: those ordered, and one of every print
+        except Exception as e: print('film:', type(e).__name__, e, flush=True)
+        try: import werkstatt_auftrag; werkstatt_auftrag.waechter()          # Pictures that were requested when this server went down
+        except Exception as e: print('auftrag:', type(e).__name__, e, flush=True)
+        try: import werkstatt_dateien; werkstatt_dateien.waechter()          # What waits to be deleted on a machine goes on
+        except Exception as e: print('dateien waechter: %s' % e, flush=True)
+        try: import werkstatt_slicer; werkstatt_slicer.waechter()          # A print file that was being cut when this server went down
+        except Exception as e: print('slicer waechter: %s' % e, flush=True)
+        try: import werkstatt_bestand; werkstatt_bestand.waechter()          # The mill's own screws and pins, once
+        except Exception as e: print('bestand waechter: %s' % e, flush=True)
+        try: import werkstatt_werkstueck; werkstatt_werkstueck.waechter()          # The pieces of stock that have no CAD file yet
+        except Exception as e: print('werkstueck waechter: %s' % e, flush=True)
+        try: import werkstatt_plan; werkstatt_plan.waechter()          # A project that was being thought through when this server went down
+        except Exception as e: print('plan waechter: %s' % e, flush=True)
+        try: import werkstatt_selbst; werkstatt_selbst.waechter()          # Once a design rests: its printed parts are sliced, its milled ones computed
+        except Exception as e: print('selbst waechter: %s' % e, flush=True)
+        try: import werkstatt_hand; werkstatt_hand.waechter()          # What hardens or dries: the user's phone hears when it is over
+        except Exception as e: print('hand waechter: %s' % e, flush=True)
+        try: import werkstatt_weiter; werkstatt_weiter.waechter()          # A mill job that stopped before its end goes on from there
+        except Exception as e: print('rest waechter: %s' % e, flush=True)
+        try: import werkstatt_neustart; werkstatt_neustart.waechter()          # A restart of the mill continues after a restart of this server
+        except Exception as e: print('neustart waechter: %s' % e, flush=True)
+        try: import werkstatt_meldungen; werkstatt_meldungen.waechter()          # Printer and mill: what the user should know, on the page and on the phone
+        except Exception as e: print('meldungen waechter: %s' % e, flush=True)
+    url ='http://127.0.0.1:%d/' % a.port; print('work dashboard: %s  (Ctrl-C stops it)' % url, flush=True)
     W.add_event('dashboard', 'start', 'dashboard', 'serve.py started')
     if not a.no_browser: threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     close_on(srv)          # (15 Dec) a signal, or in app mode the app gone: the close below
+    if SERVER_MODE:          # neustart.sh waits for this line: the new code answers
+        try:
+            os.makedirs(os.path.join(os.environ.get('BOARD_WORK_DATA', '/data/werk'), 'werkstatt'), exist_ok=True)
+            with open(os.path.join(os.environ.get('BOARD_WORK_DATA', '/data/werk'), 'werkstatt', 'gestartet.json'), 'w') as f: json.dump(dict(t=time.time(), pid=os.getpid(), stand=_line_of(os.path.join(W.REPO, '.stand'))), f)
+        except Exception as e: print('gestartet: %s' % e, flush=True)
     try: srv.serve_forever()
     except KeyboardInterrupt: CLOSE.update(sig=signal.SIGINT, why='SIGINT')
     close_builder()

@@ -17,7 +17,7 @@ export function isMadePart(row) {
 // (10 Dec, layout) The delivery destination is ONE project setting (country, region, postcode, individual or business): one plain line where prices
 // and suppliers depend on it (the BOM, a making method's suppliers), its pencil opening Settings at Delivery, where it is changed (11 Dec evening:
 // settings.js; no dialog of its own any more).
-const REGION = new Intl.DisplayNames(['en'], { type: 'region' });
+const REGION = new Intl.DisplayNames(['de'], { type: 'region' });
 const BUYING = [['individual', 'Individual'], ['business', 'Business'], ['unspecified', 'Buyer not set']];
 export function destinationText(dest) {
   if (!dest?.country) return 'No delivery country set';
@@ -57,18 +57,14 @@ export function destinationForm(host, state, save, { focus = false, said = '' } 
   const buyer = row('Buying as', el('select'), 'set-dest-buyer');
   for (const [v, l] of BUYING) buyer.add(new Option(l, v));
   buyer.value = dest.buyerType || 'unspecified';
-  const acts = el('div', null, 'sg set-acts'), status = el('span', said, 'muted'), ok = el('button', 'SAVE', 'btn primary');
-  ok.type = 'submit'; status.setAttribute('role', 'status'); acts.append(el('label'), status, ok); form.append(acts);
-  form.onsubmit = async e => {
-    e.preventDefault(); ok.disabled = true; status.className = 'muted'; status.textContent = 'Saving…';
-    try {
-      const next = await save({ country: country.value, subdivision: sub.value, postcode: post.value, buyerType: buyer.value, version: state.version });
-      if (!host.isConnected) return;
-      const mine = form.contains(document.activeElement);
-      const again = destinationForm(host, next || state, save, { said: 'Saved' });          // (fresh fields: nothing left unsaved)
-      if (mine) again.querySelector('button[type=submit]').focus({ preventScroll: true });
-    } catch (err) { status.className = 'r'; status.textContent = err.message; ok.disabled = false; }
-  };
+  // (every field is kept a moment after it was filled in, so there is no SAVE, and nothing is drawn anew under the user's finger while they are in the next field)
+  const acts = el('div', null, 'sg set-acts'), status = el('span', said, 'muted'); let uhr = 0, reihe = Promise.resolve(); form.dataset.dialogInstant = '';
+  status.setAttribute('role', 'status'); acts.append(el('label'), status); form.append(acts);
+  const merke = () => { clearTimeout(uhr); reihe = reihe.then(async () => {
+    const jetzt = { country: country.value, subdivision: sub.value, postcode: post.value, buyerType: buyer.value };
+    try { state = await save({ ...jetzt, version: state.version }) || state; status.className = 'muted'; status.textContent = 'Saved'; } catch (err) { status.className = 'r'; status.textContent = err.message; }
+  }); };
+  form.oninput = () => { clearTimeout(uhr); uhr = setTimeout(merke, 900); }; form.onchange = merke; form.onsubmit = e => { e.preventDefault(); merke(); };
   host.replaceChildren(form);
   if (focus) country.focus({ preventScroll: true });
   return form;
@@ -535,8 +531,19 @@ export function mountWorkshop(host, options) {
       slicer(put('section', split, null, 'shop-card shop-slicer'));
       printers(put('section', split, null, 'shop-card shop-printers'));
     } else if (host && kind === 'machines') drawn(panel, m);
+    else if (part === 'machines' && data.ownMachines?.[m]?.length) ownMachines(put('section', panel, null, 'shop-card'), data.ownMachines[m]);
     else put('div', panel, 'None yet', 'shop-none');
     focusAsked(root);
+  }
+  function ownMachines(sec, list) {          // the owner's own machines for this method: shown only (vibemill drives them)
+    const head = cardHead(sec, 'manufacturing', 'Your machines');
+    put('span', head, String(list.length), 'mfg-count');
+    const rows = put('div', sec, null, 'shop-rows');
+    for (const x of list) {
+      const d = put('details', rows, null, 'shop-row'), words = put('span', put('summary', d), null, 'shop-row-words');
+      put('strong', words, x.name); put('small', words, x.what);
+      put('div', d, x.how, 'shop-mini');
+    }
   }
   // a card's head: its icon, its title, then what it holds (a count, a state, its tools)
   function cardHead(card, name, title) {

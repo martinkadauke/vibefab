@@ -1,0 +1,2 @@
+# what the CAM and the pictures need beside requirements.txt
+scikit-image==0.26.0

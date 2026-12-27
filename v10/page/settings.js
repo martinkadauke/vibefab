@@ -118,7 +118,7 @@
   var api = window.BoardSettings = { open: open, tab: tab, redraw: draw, select: function (id) { if (D) select(id); }, close: function () { if (D && D.open) D.close(); },
     dialog: function () { return D && D.open ? D : null; }, current: function () { return D ? CUR : ''; }, theme: null };
   // WORKSHOP: the workshop's printers, other tools and slicer (workshop.js), on every page served by the dashboard
-  tab('workshop', { label: 'Workshop', order: 40, when: function () { return /^https?:$/.test(location.protocol); },
+  tab('workshop', { label: 'Workshop', order: 40, when: function () { return false; },          // which printer, which mill, which service: the owner's machines are known
     mount: function (p, o) {
       p.innerHTML = '<div class="sg"><label>Workshop</label><span class="muted">reading…</span></div>';
       import('/project-assets/workshop.js').then(function (m) { if (p.isConnected) return m.mountWorkshopSettings(p, o); })

@@ -1,0 +1,12 @@
+# vibeFab: LF ueberall - der Code laeuft im Linux-Container (Shell-Skripte, Shebangs).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.zip binary
+*.npz binary
+*.step binary
+*.stl binary
+*.3mf binary
+*.pdf binary
+*.ps1 text eol=crlf

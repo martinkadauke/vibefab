@@ -1,0 +1,365 @@
+# Cutter catalog: which cutters exist (type data). WHICH of them the owner has is in daten/bestand.toml. [W01] [W09]
+# Fields: id, name, hersteller, artikel, typ (flach | v | fase | maiskolben | bohrer | kugel | kugel_konisch | gewinde), d (cutting Ø), l (cutting length),
+#         gesamt, schaft, schneiden, fuer (materials), etikett (print on the box, verbatim), erkennung (how the owner
+#         recognizes it), quelle, [schnitt.<werkstoff>]: n, f, fz (plunge), ap (depth of cut), quelle of the values.
+# Cutting values only with a source. If the material is missing, vibemill knows no values -> the cutter is not approved for it.
+# The labels and box colors come from a photo of the boxes (daten/belege/bits_*.jpg). [W10]
+
+# ------------------------------------------------------------------ Makera, Carvera Air kit
+[[fraeser]]
+id = "spiral_o_3175x25"
+name = "Makera Spiral-O 3,175 × 25 (Nichtmetall)"
+hersteller = "Makera"
+artikel = ""
+typ = "flach"
+d = 3.175
+l = 25.0
+gesamt = 42.0
+schaft = 3.175
+schneiden = 1
+fuer = ["holz", "kunststoff", "mdf"]
+etikett = "Spiral 'O' Single Flute Bit - 1/8\" Shank, 3.175mm * 25mm"
+dose = "gelb"
+erkennung = "GELBE Dose, Etikett OHNE 'for Metal', 25 mm; Fräser 3,175 mm dick, langer Spiralteil, gesamt etwa 42 mm"
+quelle = "Makera wiki toolkit and carton image"
+[fraeser.schnitt.holz]
+n = 10000
+f = 1000
+fz = 300
+ap = 1.0
+ap_weich = 2.0
+quelle = "Makera speeds-and-feeds, Hartholz (Weichholz: doppelte Zustellung erlaubt, W02)"
+
+[[fraeser]]
+id = "spiral_o_metall_3175x12"
+name = "Makera Spiral-O 3,175 × 12 für Metall"
+hersteller = "Makera"
+artikel = ""
+typ = "flach"
+d = 3.175
+l = 12.0
+gesamt = 38.0
+schaft = 3.175
+schneiden = 1
+fuer = ["holz", "alu", "messing"]
+etikett = "Spiral 'O' Single Flute Bit for Metal - 1/8\" Shank, 3.175mm * 12mm"
+dose = "grün"
+erkennung = "GRÜNE Dose, Etikett mit 'for Metal', 12 mm; 3,175 mm dick wie der Nichtmetall-Fräser, aber nur 12 mm Spiralteil – nicht verwechseln (W05)"
+quelle = "Makera-Wiki Toolkit + Kartonbild"
+[fraeser.schnitt.holz]
+n = 10000
+f = 1000
+fz = 300
+ap = 1.0
+ap_weich = 2.0
+quelle = "Makera speeds-and-feeds Hartholz; Widerspruch: Bibliothek nennt 12000/min"
+
+[[fraeser]]
+id = "spiral_o_2x12"
+name = "Makera Spiral-O 2 × 12"
+hersteller = "Makera"
+artikel = ""
+typ = "flach"
+d = 2.0
+l = 12.0
+gesamt = 38.0
+schaft = 3.175
+schneiden = 1
+fuer = ["holz", "kunststoff"]
+etikett = "Spiral 'O' Single Flute Bit - 1/8\" Shank, 2mm * 12mm"
+dose = "gelb"
+erkennung = "GELBE Dose, Etikett 2mm * 12mm OHNE 'for Metal'; dünne 2-mm-Spitze, Schaft 3,175"
+quelle = "Makera wiki; version determined from the tin label: wood version 2 × 12, not Makera's metal cutter 2 × 8 (W10)"
+[fraeser.schnitt.holz]
+n = 10000
+f = 1000
+fz = 300
+ap = 0.5
+ap_weich = 1.0
+quelle = "Makera speeds-and-feeds, Hartholz"
+
+[[fraeser]]
+id = "fase_90"
+name = "Makera Fasenfräser 90°"
+hersteller = "Makera"
+artikel = ""
+typ = "fase"
+d = 3.175
+l = 1.5
+spitze = 0.2
+gesamt = 38.0
+schaft = 3.175
+schneiden = 2
+fuer = ["holz", "kunststoff", "alu", "messing"]
+etikett = "Chamfering Bit - 1/8\" Shank, 90°"
+dose = "orange"
+erkennung = "ORANGE Dose, Etikett 'Chamfering Bit 90°'; kegelige 90°-Spitze, 2 Schneiden"
+quelle = "Makera-Wiki; Spitze 0,2 laut Kartonetikett, 0,1 laut Shop/.fctb – Widerspruch (Dosenetikett nennt keine Spitze)"
+[fraeser.schnitt.holz]
+n = 12000
+f = 1000
+fz = 500
+ap = 1.0
+quelle = "Makera speeds-and-feeds, Hartholz"
+
+[[fraeser]]
+id = "gravur_30_02_metall"
+name = "Makera Gravurfräser 30°, Spitze 0,2 (Metall)"
+hersteller = "Makera"
+artikel = ""
+typ = "v"
+winkel = 30.0
+d = 3.175
+l = 3.0
+spitze = 0.2
+gesamt = 38.0
+schaft = 3.175
+schneiden = 1
+fuer = ["holz", "alu", "messing"]
+etikett = "Single Flute Engraving Bit for Metal - 1/8\" Shank, 30° * 0.2mm"
+dose = "orange"
+erkennung = "ORANGE Dose, Etikett mit 'for Metal', 30° * 0.2mm; spitzer 30°-Kegel"
+quelle = "Makera-Wiki Toolkit"
+[fraeser.schnitt.holz]
+n = 12000
+f = 1000
+fz = 500
+ap = 1.0
+quelle = "Makera speeds-and-feeds, Hartholz"
+
+[[fraeser]]
+id = "gravur_30_03"
+name = "Makera Gravurfräser 30°, Spitze 0,3"
+hersteller = "Makera"
+artikel = ""
+typ = "v"
+winkel = 30.0
+d = 3.175
+l = 3.0
+spitze = 0.3
+gesamt = 38.0
+schaft = 3.175
+schneiden = 1
+fuer = ["holz", "kunststoff"]
+etikett = "Single Flute Engraving Bit - 1/8\" Shank, 30° * 0.3mm"
+dose = "gelb"
+erkennung = "GELBE Dose, Etikett 30° * 0.3mm; spitzer 30°-Kegel"
+quelle = "Makera-Wiki Toolkit"
+[fraeser.schnitt.holz]
+n = 12000
+f = 1000
+fz = 500
+ap = 1.0
+quelle = "Makera speeds-and-feeds, Hartholz"
+
+[[fraeser]]
+id = "gravur_30_05"
+name = "Makera Gravurfräser 30°, Spitze 0,5"
+hersteller = "Makera"
+artikel = ""
+typ = "v"
+winkel = 30.0
+d = 3.175
+l = 3.0
+spitze = 0.5
+gesamt = 38.0
+schaft = 3.175
+schneiden = 1
+fuer = ["holz", "kunststoff"]
+etikett = "Single Flute Engraving Bit - 1/8\" Shank, 30° * 0.5mm"
+dose = "gelb"
+erkennung = "GELBE Dose, Etikett 30° * 0.5mm; spitzer 30°-Kegel"
+quelle = "Makera-Wiki Toolkit"
+[fraeser.schnitt.holz]
+n = 12000
+f = 1000
+fz = 500
+ap = 1.0
+quelle = "Makera speeds-and-feeds, Hartholz"
+
+[[fraeser]]
+id = "maiskolben_08"
+name = "Makera Maiskolbenfräser 0,8 (TiN)"
+hersteller = "Makera"
+artikel = ""
+typ = "maiskolben"
+d = 0.8
+l = 5.5
+gesamt = 38.0
+schaft = 3.175
+schneiden = 0
+fuer = ["platine", "cfk"]
+etikett = "TiN Coating Corn Bit - 1/8\" Shank, 0.8mm * 5.5mm"
+dose = "gelb"
+erkennung = "GELBE Dose, Etikett 'Corn Bit 0.8mm * 5.5mm'; goldfarben (TiN), rautenförmig gezahnt"
+quelle = "Makera wiki toolkit (PCB/CFRP only); cutting length 5.5 per tin label (previously 4.0 estimated)"
+
+[[fraeser]]
+id = "maiskolben_20"
+name = "Makera Maiskolbenfräser 2,0 (TiN)"
+hersteller = "Makera"
+artikel = ""
+typ = "maiskolben"
+d = 2.0
+l = 10.5
+gesamt = 38.0
+schaft = 3.175
+schneiden = 0
+fuer = ["platine", "cfk"]
+etikett = "TiN Coating Corn Bit - 1/8\" Shank, 2mm * 10.5mm"
+dose = "gelb"
+erkennung = "GELBE Dose, Etikett 'Corn Bit 2mm * 10.5mm'; goldfarben (TiN), rautenförmig gezahnt"
+quelle = "Makera wiki toolkit (PCB/CFRP only); cutting length 10.5 per tin label (previously 8.0 estimated)"
+
+[[fraeser]]
+id = "bohrer_20"
+name = "Makera Bohrer 2,0 (TiN)"
+hersteller = "Makera"
+artikel = ""
+typ = "bohrer"
+d = 2.0
+l = 12.0
+gesamt = 38.0
+schaft = 3.175
+schneiden = 2
+fuer = ["holz", "platine"]
+etikett = "TiN Coating Drill Bit - 1/8\" Shank, 2mm * 12mm"
+dose = "gelb"
+erkennung = "GELBE Dose, Etikett 'Drill Bit 2mm * 12mm'; goldfarben (TiN), Bohrerspitze 118°"
+quelle = "Makera-Wiki Toolkit"
+[fraeser.schnitt.holz]
+n = 10000
+f = 1000
+fz = 300
+ap = 1.0
+quelle = "Makera speeds-and-feeds, Hartholz"
+
+# ------------------------------------------------------------------ Suggestions (aluminum keycap thread)
+[[fraeser]]
+id = "sorotec_l2s_m_0100"
+name = "Sorotec L2S.M.0100 VHM 2-Schneider Fischschwanz Ø 1,0"
+hersteller = "Sorotec"
+artikel = "L2S.M.0100"
+typ = "flach"
+d = 1.0
+l = 6.0
+gesamt = 38.0
+schaft = 3.175
+schneiden = 2
+fuer = ["alu", "holz", "kunststoff"]
+erkennung = "Ø 1 mm, 6 mm Nutzlänge, Schaft 1/8\""
+quelle = "sorotec.de (for the 5 mm deep cross of a keycap press mold, 3.70 €)"
+
+[[fraeser]]
+id = "sorotec_l2sa_0200l"
+name = "Sorotec L2SA.0200L VHM 2-Schneider ALU Ø 2,0, Schneide 12"
+hersteller = "Sorotec"
+artikel = "L2SA.0200L"
+typ = "flach"
+d = 2.0
+l = 12.0
+gesamt = 38.0
+schaft = 3.175
+schneiden = 2
+fuer = ["alu"]
+erkennung = "Ø 2 mm, Alu-Geometrie, 12 mm Schneide"
+quelle = "sorotec.de (goes 11.5 mm deep into aluminium, 14.71 €)"
+
+# ------------------------------------------------------------------ Purchases (for a relief)
+[[fraeser]]
+id = "spetool_w01001_kugel_r025"
+name = "SpeTool W01001 konischer Kugelfräser R 0,25 (Ø 0,5), Kegel 5,12° je Seite"
+hersteller = "SpeTool"
+artikel = "W01001"
+typ = "kugel_konisch"
+radius = 0.25
+winkel = 10.24
+d = 3.175
+l = 15.0
+gesamt = 38.1
+schaft = 3.175
+schneiden = 2
+fuer = ["holz"]
+erkennung = "Kugelspitze Ø 0,5, schlanker Kegel, 15 mm Schneide, gesamt 38,1 mm, Schaft 1/8\"; Vollhartmetall, TiAlN, 2 Schneiden; ohne Makera-Kragen (W11)"
+quelle = "spetools.com/products/spetool-w01001-2d-3d-carving-engraving-tapered-ball-nose-router-bit-r-0-25mm-1-8-shank; bought for fine 3D reliefs in wood (fine finishing). Not tested for brass/aluminium"
+
+[[fraeser]]
+id = "spiral_o_6x22"
+name = "Makera Spiral-O 6 × 22, Schaft 6 mm (Nichtmetall)"
+hersteller = "Makera"
+artikel = ""
+typ = "flach"
+d = 6.0
+l = 22.0
+schaft = 6.0
+schneiden = 1
+fuer = ["holz", "kunststoff", "mdf"]
+erkennung = "Ø 6 mm, 22 mm Spiralteil, Schaft 6 mm: braucht die 6-mm-Spannzange (W06), nicht die 1/4\"-Zange (6,35)"
+quelle = "eu.makera.com/products/spiral-o-single-flute-bit-6mm-shank (wood version, not 'for Metal'); bought for roughing a relief. Overall length and cutting values still without source"
+
+# ------------------------------------------------------------------ Makera EU order
+# Take over label and box only after delivery, from a photo (W10). The 90° chamfer of the same order is the
+# kit type fase_90. The 3D probe is in daten/maschine_carvera_air.toml under [zubehoer]. The aluminum blocks are material, not a cutter.
+[[fraeser]]
+id = "spiral_o_metall_1x3"
+name = "Makera Spiral-O 1 × 3 für Metall"
+hersteller = "Makera"
+artikel = ""
+typ = "flach"
+d = 1.0
+l = 3.0
+schaft = 3.175
+schneiden = 1
+fuer = ["alu", "messing"]
+erkennung = "Ø 1 mm, nur 3 mm Spiralteil, Schaft 1/8\"; Etikett laut Bestellung mit 'for Metal'. Nicht mit dem Sorotec Ø 1,0 verwechseln (2 Schneiden, 6 mm)"
+quelle = "Makera-EU-Bestellung: „Spiral 'O' Single Flute Bit for Metal - 1/8″ Shank, 1mm * 3mm / 5 pcs“, 1 Pack. Für eine Messingblende (Gitter, Laschenschlitze, Mikrofonlöcher, Fensterecken R 1,2; cam/MACHBARKEIT_MESSINGBLENDE.md). Gesamtlänge und Schnittwerte noch ohne Quelle"
+
+[[fraeser]]
+id = "gravur_60_01_metall"
+name = "Makera Gravurfräser 60°, Spitze 0,1 (Metall)"
+hersteller = "Makera"
+artikel = ""
+typ = "v"
+winkel = 60.0
+d = 3.175
+l = 2.66
+spitze = 0.1
+schaft = 3.175
+schneiden = 1
+fuer = ["alu", "messing"]
+erkennung = "60°-Kegel mit Spitze 0,1, Schaft 1/8\"; stumpfer als die 30°-Stichel aus dem Kit"
+quelle = "Makera-EU-Bestellung: „Single Flute Engraving Bit for Metal - 1/8″ Shank, 60º * 0.1mm / 1 pc“, 2 Stück. Für eine kleine Gravurzeile auf der Messingblende. l = Kegelhöhe, aus Winkel, Spitze und Schaft gerechnet, nicht vom Hersteller. Schnittwerte noch ohne Quelle"
+
+[[fraeser]]
+id = "kugel_metall_3175x10"
+name = "Makera Kugelfräser 2-Schneider 3,175 × 10 für Metall"
+hersteller = "Makera"
+artikel = ""
+typ = "kugel"
+radius = 1.5875
+d = 3.175
+l = 10.0
+schaft = 3.175
+schneiden = 2
+fuer = ["alu", "messing", "holz"]
+erkennung = "runde Spitze Ø 3,175, 10 mm Schneide, 2 Schneiden, Schaft 1/8\"; Etikett laut Bestellung mit 'for Metal'"
+quelle = "Makera-EU-Bestellung: „Two Flute Ball Nose Bit for Metal - 1/8″ Shank, 3.175mm * 10mm“, 4 Stück. Zweck laut Fräserbestand-Notiz: Alu-Keycap-Pressform und Holzarbeiten. Gesamtlänge noch ohne Quelle; auch für Holz-Schlichten verwendet"
+[fraeser.schnitt.holz]
+n = 12000
+f = 1500
+fz = 300
+ap = 1.2
+quelle = "Schlichten eines Reliefs (Schlichtraster Birke, Bahnabstand 0,3, Aufmaß 0,1), Werte vorsichtig gewählt. Makera-Kugelfräser for Metal, in Hartholz noch nicht erprobt"
+
+[[fraeser]]
+id = "gewindefraeser_m3"
+name = "Makera Gewindefräser M3 (d 2,4 × 9)"
+hersteller = "Makera"
+artikel = ""
+typ = "gewinde"
+gewinde = "M3"
+d = 2.4
+l = 9.0
+schaft = 3.175
+erkennung = "Gewindefräser mit Zahnprofil, d 2,4, 9 mm Schneide, Schaft 1/8\""
+quelle = "Makera-EU-Bestellung: „Thread Milling Bit - 1/8″ Shank, M3(d2.4mm) * 9mm / 1 pc“. Zweck offen (vielleicht Tragblech, falls aus Messing). Schneidenzahl, Werkstoffe und Schnittwerte noch ohne Quelle"

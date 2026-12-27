@@ -107,7 +107,9 @@ def wake(pid):
         except BlockingIOError:
             return
         try:
-            closing.own(subprocess.Popen([generator_python(),
+            import werkstatt_vorrang
+            with werkstatt_vorrang.nutzer():          # (a message is always the user's, also one that is taken up again after a start)
+              closing.own(subprocess.Popen([generator_python(),
                                           str(Path(__file__).with_name('project_chat.py')), pid, '--worker', str(lock.fileno())],
                                          pass_fds=(lock.fileno(),), start_new_session=True, stdin=subprocess.DEVNULL,
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), 'chat', pid)
@@ -219,6 +221,23 @@ def stopped_reply(pid, mid, why='owner'):
     saved = ('The revision%s saved before the stop stay%s: %s.' % ('s' if len(revisions) > 1 else '', '' if len(revisions) > 1 else 's',
              ', '.join('r%d' % r for r in revisions))) if revisions else 'Nothing was saved in this turn.'
     return (CLOSED + ' ' if why == 'closed' else 'Stopped by you. ') + saved
+
+
+def failed_reply(pid, mid, exc):
+    """what the user reads when a turn broke off, e.g. on "Console unavailable. Failed to decode JSON ...": what is kept, what happened, what to do. The rest is for the log"""
+    import project_progress
+    print('turn %s of %s: %s: %s' % (mid, pid, type(exc).__name__, str(exc)[:2000]), file=sys.stderr, flush=True)
+    try:
+        import werkstatt_pannen
+        werkstatt_pannen.server(exc, 'Bau abgebrochen')
+    except Exception:
+        pass
+    text = str(exc).strip()
+    plain = isinstance(exc, (ValueError, LookupError)) and len(text) < 200 and not re.search(r'JSON|buffer|Traceback|Errno|\bNone\b|[{}\[\]_]|\b(?:the|not|is|failed|error)\b', text, re.I)
+    saved = [r['revision'] for r in (project_progress.summary(pid, mid) or {}).get('revisions') or []]
+    if saved:
+        return 'Das Modell ist gespeichert (Stand %d). %s Schreib einfach, was noch anders werden soll.' % (saved[-1], text if plain else 'Nur die letzte Kontrolle ist abgebrochen.')
+    return '%s Tipp auf „Nochmal“.' % (text if plain else 'Da ist etwas abgebrochen, bevor etwas fertig war.')
 
 
 CLOSE_WAIT = 1.0          # (15 Dec review) the most the close waits on the project database at each step: the Mac app SIGKILLs after 8 s
@@ -493,7 +512,7 @@ def drain(pid, respond, inherited_fd=None, *, worker_entry=None):
                 reply = stopped_reply(pid, mid, why)
                 state = 'stopped'
             except Exception as exc:
-                reply = 'Console unavailable. ' + str(exc)[:240]
+                reply = failed_reply(pid, mid, exc)
                 state = 'error'
             with P.database() as db:
                 db.execute("UPDATE project_message SET state=?,reply=?,worker_pid=NULL WHERE project=? AND id=?",

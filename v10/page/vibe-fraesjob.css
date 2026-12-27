@@ -1,0 +1,109 @@
+/* vibe-fraesjob.css: a piece, a job, the start and the controls of the mill (vibe-fraesjob.js). One column, the next step under the thumb, the stop
+   above everything else on the page */
+.fj>*{flex:none}.fj>.mu-leib{flex:1;grid-auto-rows:max-content;gap:14px;padding:14px 12px 28px}          /* (max-content: else a long page squeezes what hides its overflow) */
+.fj .wk-karte>.wk-z:first-child{min-height:44px;padding:0;border-top:0}.fj .wk-karte p,.fj-text p{overflow-wrap:anywhere}
+.wk-rahmen:has(>iframe){z-index:9972}          /* (vibemill's screen lies above these pages, whichever was made first) */
+.fj-netz{padding:8px 14px;background:color-mix(in srgb,#e08a00 17%,var(--bg,#fff));font-size:14px;text-align:center}
+
+/* the bar at the bottom: the one next step, and the stop as long as anything can move */
+.fj-fuss{position:relative;z-index:9981;display:grid;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line,#e0e2e4);background:var(--bg,#fff)}
+.fj-los,.fj-stopp{display:grid;gap:8px}.fj-los>p{color:var(--muted,#6a6e74);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fj-los .wk-gross{min-height:54px;padding:8px 14px;font-size:16px;line-height:1.25}:is(.fj,.fj-hier) :is(.wk-reihe,.fj-los) .wk-gross{min-width:min-content}          /* (a button never gets narrower than its longest word) */
+.fj-los .wk-gross.leise:not(:first-child){white-space:nowrap}.fj-los .wk-gross:first-child:not(:only-child):not(.leise){flex:2.1 1 0}
+.fj-stopp .wk-gross{min-height:52px;padding:0 8px;gap:7px}.fj-stopp>p{font-size:14px}
+.fj-fremd{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 4px;border:0;background:none;text-align:left;font:500 14px/1.3 'JetBrains Mono',system-ui,sans-serif}.fj-fremd>span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fj-fremd .vi{width:18px;height:18px;color:var(--muted,#6a6e74)}
+.wk:has(.fj-fuss:not([hidden]))>.vt-toast{top:calc(60px + env(safe-area-inset-top));bottom:auto}          /* (a note never lies over the stop) */
+
+/* held for a second: the button fills up */
+.fj-halten{position:relative;min-height:60px !important;font-size:17px !important;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.fj-halten::before{content:'';position:absolute;inset:0;background:rgba(0,0,0,.28);transform:scaleX(0);transform-origin:left}.fj-halten.an::before{transform:scaleX(1);transition:transform 1s linear}
+.fj-halten>*{position:relative;pointer-events:none}.wk .fj-halten small{color:#fff;opacity:.85}.wk .fj-halten{flex-wrap:wrap;align-content:center;gap:0 8px;padding:8px 12px}.wk .fj-halten>span{flex:0 1 auto}.wk .fj-halten>small{flex-basis:100%}          /* (what the button does in the first line, how in the second) */
+
+/* which job it is: its number on a plate and its name, the same wherever one job is meant (its page, before a start, the mill's card) */
+.fj-schild{display:flex;align-items:center;gap:13px;min-width:0}.fj-schild>i{display:grid;place-items:center;flex:none;min-width:54px;height:54px;padding:0 9px;border-radius:15px;background:var(--wk-an,#e7eefc);color:var(--vs-blau,#2f6de0);font:800 27px/1 'Gabarito',system-ui,sans-serif;font-variant-numeric:tabular-nums}[data-theme=dark] .fj-schild>i{color:#8fb4ff}
+.fj .fj-schild h2,.fj-hier .fj-schild h2{font-size:20px;line-height:1.2;overflow-wrap:anywhere}.fj-wer>.fj-schild{flex:1}
+/* two answers of the same weight, side by side: what to say, and which job it goes on with */
+.fj-paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:4px}.fj-paar>.wk-gross{height:100%}.wk .fj-zwei{flex-direction:column;justify-content:start;gap:4px;min-height:74px;padding:12px 10px;white-space:normal;text-align:center}.wk .fj-zwei small{color:inherit;opacity:.9;font-weight:400;overflow-wrap:anywhere}
+
+/* a question, or what the mill waits for */
+.fj-frage{gap:12px;padding:18px 16px;border-color:transparent;background:color-mix(in srgb,var(--vs-blau,#2f6de0) 9%,var(--bg,#fff))}.fj-frage h2{font-size:22px}.fj-frage p{font-size:16px}.fj-frage .wk-wahl{padding-top:8px}
+.fj-frage:is(.wechsel,.pause,.unterbrochen){background:color-mix(in srgb,#e08a00 19%,var(--bg,#fff))}.fj-frage.stoerung{background:color-mix(in srgb,#d03a30 15%,var(--bg,#fff))}
+.fj-frage .leise{background:var(--bg,#fff)}.fj-frage .wk-reihe{flex-wrap:wrap}.fj-frage .wk-reihe>.fj-halten{flex:1 1 100%}.fj-ft{display:flex;align-items:center;gap:12px}.fj-ft .vi{width:26px;height:26px;flex:none}.fj-ft .wk-dose{width:28px;height:28px}.fj-ft h2{flex:1}.fj-bit{font-weight:500}
+.fj-gruende{display:grid;gap:12px}.fj .wk-hinweis .wk-gross{flex:none}:is(.fj,.fj-hier) .wk-gross{white-space:normal;text-align:center;line-height:1.25}.fj-frage .wk-reihe>.wk-gross:first-child:not(.leise):has(~.leise){flex:2.1 1 0}.wk-reihe.lang>.fj-halten{grid-column:1/-1}
+.fj-stark.wk-karte{border-color:transparent;background:color-mix(in srgb,#e08a00 17%,var(--bg,#fff))}
+
+/* a number to type */
+.fj-zahl{display:flex;align-items:center;gap:10px;font-size:18px}.fj-zahl input{width:100%;max-width:220px;height:56px;padding:0 14px;border:1px solid var(--line,#d6d8da);border-radius:14px;background:var(--bg,#fff);color:inherit;font:500 22px 'JetBrains Mono',system-ui,sans-serif}
+.fj-form{display:grid;gap:14px}.fj-mass{display:grid;gap:8px}.fj-mass b{font-weight:500}
+
+/* what the job makes, how the board lies */
+.fj-bild,.fj-aufbau{display:block;width:100%;padding:0;border:0;border-radius:18px;background:var(--soft,#f1f2f3);overflow:hidden}.fj-bild{height:min(32dvh,320px)}
+.fj-aufbau{border-radius:14px;background:#fff}[data-theme=dark] .fj-aufbau{background:none}[data-theme=dark] .fj-aufbau img{border-radius:14px;filter:invert(.92) hue-rotate(180deg)}.fj-aufbau img{display:block;width:100%;max-height:36dvh;object-fit:contain}
+.fj-weit{position:absolute;inset:0;z-index:9979;display:grid;place-items:center;padding:12px;border:0;background:#fff}.fj-weit img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+.fj-kopf{display:grid;gap:2px}.fj-kopf>span{font-weight:500}.fj-stand{display:grid;gap:7px}.fj-vor>.wk-titel .vi{color:var(--wk-warn,#b45309)}.fj-vp{display:grid;gap:4px;padding:12px 0}.fj-vp+.fj-vp{border-top:1px solid var(--line,#e8eaec)}.fj-vp:last-child{padding-bottom:0}.fj-vp>b{font-weight:500;font-size:16px;line-height:1.3;overflow-wrap:anywhere}.fj-vp>p{margin:0;color:var(--muted,#6a6e74);font-size:14.5px;line-height:1.42}.fj-vp>.wk-reihe{margin-top:8px}.wk-reihe.lang{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}.fj-vl{display:flex;align-items:center;gap:10px}.fj-lade{align-items:center}.fj-lade>b{flex:1}.fj-lx{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-8px -10px -8px 0;padding:0;border:0;border-radius:13px;background:none;color:var(--muted,#6a6e74);cursor:pointer}
+
+/* the steps of an order, one beside the other */
+.fj-reihe{display:flex;gap:8px;margin:0 -16px;padding:2px 16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;position:relative}.fj-reihe::-webkit-scrollbar{display:none}
+.fj-reihe>button{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:var(--soft,#f1f2f3);color:var(--ink,#181b1c);font:500 15px/1.2 inherit;font-family:inherit;white-space:nowrap}.fj-reihe>button .vi{width:18px;height:18px;color:var(--wk-gut,#1f9d55)}
+.fj-reihe>.an{background:var(--vs-blau,#2f6de0);color:#fff}.fj-reihe>.an .vi{color:#fff}
+
+/* how far a job is: four steps, the one it is at breathes */
+.fj-stufen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:10px 0 0;padding:0;list-style:none}.fj-stufen li{display:grid;align-content:start;gap:6px;color:var(--muted,#6a6e74);font-size:13px;line-height:1.25}.fj-stufen small{margin-top:-4px;color:var(--muted,#6a6e74);font-size:13px;font-variant-numeric:tabular-nums}.fj-stufen i{height:6px;border-radius:3px;background:color-mix(in srgb,var(--vs-blau,#2f6de0) 16%,var(--bg,#fff))}
+.fj-stufen .da{color:var(--ink,#181b1c)}.fj-stufen .da i{background:var(--wk-gut,#1f9d55)}.fj-stufen .an{color:var(--ink,#181b1c)}.fj-stufen .an i{background:var(--vs-blau,#2f6de0);animation:wk-puls 1.8s infinite}
+
+/* to do and to fetch: a tap ticks one off */
+.fj-punkte{display:grid}.fj-punkt{display:flex;align-items:center;gap:13px;width:100%;min-height:52px;padding:8px 0;border:0;border-top:1px solid var(--line,#e8eaec);background:none;text-align:left;font:300 15px/1.35 'JetBrains Mono',system-ui,sans-serif}.fj-punkt:first-child{border-top:0}.fj-punkt b{font-weight:400}
+.fj-z{display:grid;place-items:center;flex:none;width:26px;height:26px}.fj-z .vi{width:21px;height:21px;color:var(--muted,#6a6e74)}.fj-z .wk-dose{width:20px;height:20px}.fj-z>.fj-ok{display:none;color:var(--wk-gut,#1f9d55)}
+.fj-punkt[aria-pressed=true] .fj-z>:not(.fj-ok){display:none}.fj-punkt[aria-pressed=true] .fj-ok{display:block}.fj-punkt[aria-pressed=true] .wk-zt{opacity:.5}
+.fj-punkte>.wk-z:first-child{border-top:0}
+
+/* the running job in the mill's own tab, and its stop between the page and the tabs */
+.fj-hier{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}.wk>.fj-unten{grid-row:3;z-index:auto}          /* (it belongs to the tab: whatever opens over the workshop, the music too, lies over it) */
+.wk:not([data-tab=fraese])>.fj-unten{display:none}.fj-unten[hidden]{display:none}
+@media(min-width:980px){.fj-hier{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}}@media(min-width:700px){.wk>.fj-unten{grid-column:1/-1}}
+
+/* its versions, and how it goes on the sacrificial piece */
+.wk-karte.fj-passt{padding:4px 14px}.fj-passt .wk-z{border-top:0}
+.fj-fassung{justify-self:start;max-width:100%}.fj-fassung .vi:last-child{width:16px;height:16px}.fj-fa .wk-zt small{display:grid;gap:3px;padding-top:2px}
+
+/* the row of jobs */
+.fj-jobs{border:1px solid var(--line,#e0e2e4);border-radius:18px;overflow:hidden}.fj-jobs>.wk-jobz{padding:0 12px}.fj-jobs>.dran{background:var(--wk-an,#e7eefc)}.fj-jobs .wk-schau{margin-right:-2px}.wk .fj-weiter{padding:10px 12px 6px;border-top:1px solid var(--line,#e8eaec);background:var(--soft,#f4f5f6);color:var(--muted,#6a6e74);font-size:13.5px;font-weight:500}
+
+/* the mill now */
+.fj-wer{display:flex;align-items:center;gap:13px;width:100%;padding:0;border:0;background:none;text-align:left;font:inherit}.fj-wer>img.bk{flex:none;width:104px;height:78px;border-radius:12px}.fj-wer>.vi{flex:none;width:18px;height:18px;color:var(--muted,#6a6e74)}.fj-wer h2{font-size:20px}.fj-tut{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}.fj-tut>.vi{width:26px;height:26px;margin:19px;color:var(--vs-blau,#2f6de0)}.fj-tut>span{display:grid;gap:2px}.fj-tut h2{margin:0;font-size:20px;line-height:1.2}.fj-tut small{color:var(--muted,#6a6e74);font-size:15px}
+.fj-teile{display:flex;gap:3px}.fj-teile span{flex:1 1 0;height:10px;min-width:5px;border-radius:4px;background:color-mix(in srgb,var(--vs-blau,#2f6de0) 16%,var(--bg,#fff));overflow:hidden}.fj-teile i{display:block;height:100%;background:var(--vs-blau,#2f6de0);transition:width .4s}
+.fj-dann{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:14px}.fj-dann>.fr{flex:1 1 60%}.fj-dann>span{flex:none;color:var(--muted,#6a6e74)}.fj-dann b{font-weight:500}.fj-dann.bald{padding:9px 12px;border-radius:12px;background:color-mix(in srgb,#e08a00 17%,var(--bg,#fff))}
+.fj-werte{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;padding:4px 0 8px}.fj-werte>span{color:var(--muted,#6a6e74)}.fj-werte b{font-weight:500}
+
+/* the instructions: pages one under the other, a tap makes them bigger */
+.fj-seiten{display:grid;gap:10px;width:100%;cursor:zoom-in}.fj-seiten.gross{width:230%;cursor:zoom-out}.fj-seiten img{display:block;width:100%;height:auto;border-radius:8px;background:#fff;box-shadow:0 0 0 1px var(--line,#e0e2e4)}
+
+/* moving by hand: the cross and beside it up and down, big enough for a thumb that looks at the mill */
+.fa-lage{display:flex;flex-wrap:wrap;gap:4px 22px;font-variant-numeric:tabular-nums}.fa-lage span{display:grid}.fa-lage b{font:800 22px/1.2 'Gabarito',system-ui,sans-serif}.fa-lage small{font-size:13px}.fa-lage .warn b{color:var(--wk-warn)}
+.fa-stufen{background:var(--soft,#f1f2f3)}.fa-stufen .an{background:var(--bg,#fff);color:inherit;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.fj-davor{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;line-height:1.4;padding:4px 0 8px}.fj-davor>span:nth-child(odd){color:var(--muted,#6a6e74);font-variant-numeric:tabular-nums}.fj-stapel{flex:1;display:grid;gap:10px}.fa-kreuz{gap:14px}.fa-feld{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 14px minmax(0,1.1fr);grid-template-rows:repeat(6,34px);gap:8px 8px}
+.fa-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:4px;border:0;border-radius:16px;background:var(--soft,#f1f2f3);color:inherit;font:500 14px/1.1 'JetBrains Mono',system-ui,sans-serif;touch-action:manipulation}.fa-t .vi{width:24px;height:24px}.fa-t:disabled{opacity:.38}.fa-t:active:not(:disabled){background:var(--wk-an)}
+.fa-o{grid-area:1/2/3/3}.fa-l{grid-area:3/1/5/2}.fa-r{grid-area:3/3/5/4}.fa-u{grid-area:5/2/7/3}.fa-h{grid-area:1/5/4/6}.fa-t.fa-t{min-height:0}.fa-feld>.fa-t:last-child{grid-area:4/5/7/6}
+.fa-achse{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.fa-achse .fa-t{min-height:62px !important}
+.fa-heim{display:grid;gap:10px}.fa-heim>.wk-gross{width:100%}.fj-halten.leise::before{background:rgba(0,0,0,.12)}.wk .fj-halten.leise small{color:var(--muted,#6a6e74);opacity:1}
+.fa-paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fa-paar .wk-gross{width:100%;min-height:62px;flex-wrap:wrap;align-content:center;gap:2px 8px;font-size:16px}.fa-paar .wk-gross small{flex-basis:100%;font-size:12.5px}.fa-paar .fj-halten{font-size:16px !important}.fj-halten.leise small{color:inherit}
+.fa-mess{display:grid;gap:12px}.fa-mess .wk-gross{width:100%}.fa-mess>b{font-weight:500;font-size:16.5px}
+.fa-regeln{display:grid;gap:0}.fa-regel{border-top:1px solid var(--line,#e8eaec)}.fa-regel:first-child{border-top:0}.fa-regel summary{display:flex;align-items:center;min-height:48px;padding:8px 0;list-style:none;cursor:pointer}.fa-regel summary::-webkit-details-marker{display:none}.fa-regel b{font-weight:500;overflow-wrap:anywhere}.fa-regel p{padding:0 0 10px;overflow-wrap:anywhere;white-space:pre-line}
+.fa-such{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:14px;background:var(--soft,#f1f2f3)}.fa-such input{flex:1;min-width:0;border:0;background:none;color:inherit;font:400 16px 'JetBrains Mono',system-ui,sans-serif;outline:0}.fa-such .vi{width:20px;height:20px;color:var(--muted,#6a6e74)}
+.fa-karte{display:block;width:100%;max-width:520px;height:auto}.fa-platte{fill:var(--soft,#f1f2f3);stroke:var(--line,#d9dbde)}.fa-legende{display:flex;gap:18px}.fa-legende>span{display:inline-flex;align-items:center;gap:7px;color:var(--muted,#6a6e74);font-size:14px}.fa-legende i{width:12px;height:12px;border-radius:50%}
+
+/* short text, quiet links */
+.fj-text{display:grid;gap:9px}.fj-text>b{padding-top:4px;font-weight:500}.fj-text .fj-li{display:flex;gap:10px}.fj-li>i{flex:none;min-width:18px;color:var(--muted,#6a6e74);font-style:normal}.fj-text .fj-tab{padding:6px 10px;border-radius:9px;background:var(--soft,#f1f2f3);font-size:14px}.fj-text img{width:100%;border-radius:12px;background:var(--soft,#f1f2f3)}
+.fj-innen{padding-bottom:6px}
+/* what else can be done with it: tiles of one size in full rows */
+.fj-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc((100% - (var(--n,4) - 1)*8px)/var(--n,4)),1fr));gap:8px;max-width:calc(var(--n,4)*170px)}.fj-links>.fj-link,html.stimme .fj-links>.st-k.fj-link{flex-direction:column;justify-content:center;gap:7px;min-height:74px;padding:8px 3px;border-radius:14px;font-size:13px;text-align:center;overflow-wrap:anywhere}.fj-links>.fj-link .vi{width:22px;height:22px}
+.fj-links>.fj-link:only-child{flex-direction:row;gap:9px;min-height:52px;font-size:14px}
+.fj-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--soft,#f1f2f3);color:inherit;text-decoration:none;font:500 14px/1.2 'JetBrains Mono',system-ui,sans-serif}.fj-link .vi{width:17px;height:17px;color:var(--muted,#6a6e74)}
+
+@media(max-width:400px){.fj-stopp .wk-gross .vi{display:none}}
+@media(min-width:700px){.fj-fuss{width:100% !important;padding-left:12px;padding-right:12px}.fj-fuss>*{box-sizing:border-box;width:100%;max-width:1080px;margin-left:auto;margin-right:auto}.fj-netz{width:100% !important}.fj-los .wk-gross,.fj-stopp .wk-gross{flex:1 1 0}.fj-halten{justify-self:start;padding:0 34px !important}.fj-bild{height:44dvh}}
+@media(min-width:980px){.fj>.mu-leib{gap:18px;grid-template-columns:repeat(2,minmax(0,531px));align-items:start}.fj-start>.fj-fuss>*{max-width:640px}.fj-start>.mu-leib,.fj-jobs{grid-column:1/-1}.fj-start>.mu-leib{grid-template-columns:minmax(0,640px);justify-content:center}}
+/* how the board lies (vibe-lagebild.js) */
+.lb{display:grid;gap:8px}.lb-knopf{display:block;width:100%;padding:8px;border:0;border-radius:16px;background:var(--soft,#f1f2f3);cursor:zoom-in}.lb-svg{display:block;width:100%;height:auto;max-height:44dvh}.op-blatt .lb-svg{max-height:none}
+.lb-unter{fill:#d3bd94;stroke:#0004;stroke-width:.7}.lb-stiftloch{fill:#0006}.lb-taster{fill:#3b4046}.lb-ring{fill:#d7dbe0;stroke:#8b9299;stroke-width:1.2}.lb-brett{fill:#a56a45;fill-opacity:.86;stroke:#4a2a14;stroke-width:1.1}.lb-vor{fill:#3b2412;fill-opacity:.42}
+.lb-weg{fill:var(--vs-blau,#2f6de0);fill-opacity:.5;stroke:var(--vs-blau,#2f6de0);stroke-width:1.5}.lb-winkel{fill:none;stroke:#3b4046;stroke-width:5}.lb-tast{fill:none;stroke:#181b1c;stroke-width:1.8}.lb-tast.hof{stroke:#fff;stroke-width:4.6}.lb-stift{fill:var(--vs-blau,#2f6de0);stroke:#fff;stroke-width:1.2}
+.lb-name{fill:#fff;font:800 11px/1 'Gabarito',system-ui,sans-serif;paint-order:stroke;stroke:#1c3f8a;stroke-width:3px;stroke-linejoin:round}.lb-fuss{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13.5px;color:var(--muted,#6a6e74)}.lb-fuss b{color:var(--ink,#181b1c);font-weight:500;margin-right:auto}.lb-fuss span{display:inline-flex;align-items:center;gap:6px}.lb-fuss i{width:12px;height:12px;border-radius:4px}.lb-f1{background:var(--vs-blau,#2f6de0)}.lb-f2{background:#6b4a33}.lb-f3{background:#fff;border:2.5px solid #3b4046;box-sizing:border-box;border-radius:50% !important}

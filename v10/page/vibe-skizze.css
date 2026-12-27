@@ -1,0 +1,11 @@
+/* vibe-skizze.js: the rough shape of a new project, on the plan's page and where the model will stand */
+.skz-feld{position:relative;height:clamp(220px,38vh,420px);border-radius:16px;overflow:hidden;background:var(--soft,#f1f2f3);display:none}
+.skz-feld.da{display:block;animation:skz-da .3s ease-out}
+.skz-feld .dr-cv{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:1}
+.skz-wort{position:absolute;left:12px;top:12px;padding:5px 11px;border-radius:99px;background:color-mix(in srgb,var(--bg,#fff) 86%,transparent);font-size:13px;color:var(--muted,#6a6e74);pointer-events:none}
+@keyframes skz-da{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+/* where the model will stand: the sketch above, what is going on below it */
+.vs-leer .skz-feld{justify-self:stretch;width:min(92vw,720px);height:min(46vh,520px)}
+.vs-skizziert .vs-leer{place-content:center;gap:9px}.vs-skizziert .vs-leer>.vs-sym{width:26px;height:26px}
+.vp>.skz-feld{border-radius:20px}.vp.wartet>.skz-feld{height:clamp(280px,44vh,480px)}
+.vp.wartet>.skz-feld:not(.da):not([hidden]){display:block}.vp.wartet>.skz-feld:not(.da) .skz-wort{animation:skzda 1.6s ease-in-out infinite alternate}@keyframes skzda{from{opacity:.35}}@media(prefers-reduced-motion:reduce){.vp.wartet>.skz-feld:not(.da) .skz-wort{animation:none}}

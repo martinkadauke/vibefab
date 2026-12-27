@@ -1,0 +1,11 @@
+/* vibe-staende.css: undo, redo and the versions at the model (vibe-staende.js) */
+.vn,.vn-alt{position:absolute;z-index:5;left:10px;top:10px;display:flex;align-items:center;font:500 15px/1.2 'JetBrains Mono',system-ui,sans-serif}.vn[hidden],.vn-alt[hidden]{display:none}
+.vn{gap:2px;padding:2px;border-radius:15px;background:color-mix(in srgb,var(--bg,#fff) 88%,transparent);box-shadow:0 0 0 1px var(--line,#e0e2e4)}
+.vn button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;height:44px;padding:0;border:0;border-radius:13px;background:none;color:inherit;font:inherit;cursor:pointer}.vn button[hidden]{display:none}.vn button:disabled{opacity:.3}.vn .vn-v{padding:0 14px 0 11px}.vn .vs-sym{width:20px;height:20px}
+.vn-alt{right:10px;gap:8px;padding:6px 6px 6px 14px;border-radius:15px;background:color-mix(in srgb,#e2a21b 20%,var(--bg,#fff))}.vn-alt>span{flex:1;display:grid;min-width:0}.vn-alt b{font-weight:500}.vn-alt small{color:var(--muted,#6a6e74);font-size:13px;font-weight:300}
+.vn-k{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--bg,#fff);color:inherit;font:inherit;cursor:pointer}.vn-k .vs-sym{width:18px;height:18px}
+.vn-z{display:grid;grid-template-columns:84px minmax(0,1fr) 20px;align-items:center;gap:12px;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--line,#e6e8ea);background:none;color:inherit;text-align:left;font:300 15px/1.35 'JetBrains Mono',system-ui,sans-serif;cursor:pointer}
+.vn-bild{display:block;width:92px;height:69px;overflow:hidden;border-radius:12px;background:var(--soft,#f1f2f3)}.vn-bild img{opacity:0;transition:opacity .2s}.vn-bild img.da{opacity:1}.vn-z.an .vn-bild{box-shadow:0 0 0 2px var(--vs-blau,#2f6de0)}
+.vn-z>span{display:grid;gap:3px;min-width:0}.vn-z b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:500}.vn-z small{color:var(--muted,#6a6e74);font-size:13px}.vn-z>.vi{width:18px;height:18px;color:var(--muted,#6a6e74)}
+@media(min-width:700px){.vn,.vn-alt{left:52px}.vn-alt{right:auto;min-width:340px}}
+body:is(.in-assembly,.in-analysis,.in-manufacturing,.in-machine) :is(.vn,.vn-alt){display:none}

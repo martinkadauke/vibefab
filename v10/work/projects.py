@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 import shutil
+import sys
 import tempfile
 import sqlite3
 import time
@@ -130,9 +131,40 @@ def initialize():
         # (12 Dec) the board's console messages are no longer imported into its brief (project_brief.capture_console)
 
 
+ZU_LANG = 3.0          # (s) whoever holds the one write lock of all projects longer than this is written into the log
+
+
+class Verbindung(sqlite3.Connection):
+    """remembers since when it has been writing, and where that began. The lock is for all projects: while one holds it nobody can send, save or begin anything"""
+    seit, wo = None, ''
+
+    def execute(self, *a):
+        try:
+            return super().execute(*a)
+        finally:
+            if self.seit is None and self.in_transaction:
+                f, l = sys._getframe(1), []
+                while f and len(l) < 4:
+                    l.append('%s:%d %s' % (os.path.basename(f.f_code.co_filename), f.f_lineno, f.f_code.co_name))
+                    f = f.f_back
+                self.seit, self.wo = time.time(), ' < '.join(l)
+            elif self.seit is not None and not self.in_transaction:
+                self.gehalten()
+
+    def commit(self):
+        super().commit()
+        self.gehalten()
+
+    def gehalten(self):
+        if self.seit is not None:
+            lang, self.seit = time.time() - self.seit, None
+            if lang > ZU_LANG:
+                print('SPERRE: %.0f s lang konnte niemand speichern, von %s' % (lang, self.wo), flush=True)
+
+
 @contextmanager
 def database():
-    db = sqlite3.connect(str(ROOT / 'index.sqlite'), timeout=10)
+    db = sqlite3.connect(str(ROOT / 'index.sqlite'), timeout=30, factory=Verbindung)
     db.row_factory = sqlite3.Row
     try:
         db.execute('PRAGMA foreign_keys=ON')
@@ -142,6 +174,7 @@ def database():
         db.execute('PRAGMA cache_spill=OFF')
         with db:
             yield db
+        db.gehalten()
     finally:
         db.close()
 
@@ -194,7 +227,7 @@ def preview_stamp(pid, revision):
             stamps.extend((stat.st_mtime_ns, stat.st_size))
         except FileNotFoundError:
             stamps.append(0)
-    return '3-' + '-'.join(map(str, stamps))
+    return '4-' + '-'.join(map(str, stamps))          # (4: without a background, project_preview.py)
 
 
 def preview_url(pid, revision):
@@ -212,6 +245,9 @@ def projects(db):
         (SELECT id FROM entry WHERE project=p.id AND kind!='frame' AND mime LIKE 'image/%' ORDER BY created DESC LIMIT 1) AS preview,
         (SELECT count(*) FROM question WHERE project=p.id AND value IS NULL) AS pending
         FROM project p ORDER BY created DESC""")]
+    import werkstatt_papierkorb          # (what has been deleted lies in the bin, and no list shows it)
+    weg = werkstatt_papierkorb.pids()
+    rows = [r for r in rows if r['id'] not in weg] if weg else rows
     typed = {}
     try:          # (9 Dec) typed questions waiting for the owner count as pending too
         typed = dict(db.execute("SELECT project,count(*) FROM ask_item WHERE kind<>'number' AND answered IS NULL GROUP BY project").fetchall())
@@ -219,6 +255,11 @@ def projects(db):
         pass
     for item in rows:
         item['modelPreview'] = preview_url(item['id'], item['revision'])
+        import werkstatt_render          # (its photo, made anew by itself whenever the design has changed; until it is there the plain view of the model)
+        item['foto'] = werkstatt_render.deck_url(item['id'])
+        if not item['foto'] and not item['revision']:          # (planned, not built yet: the sketch of the plan)
+            import werkstatt_skizze
+            item['skizze'] = werkstatt_skizze.seit(item['id'])
         item['pending'] += typed.get(item['id'], 0)
     return rows
 
@@ -299,12 +340,13 @@ def rename(db, pid, name):
     return dict(id=pid, name=name)
 
 
-def retitle(db, pid, title):
-    """the brief agent's title from the owner's inputs: it replaces the placeholder only (never a name the owner gave) -> True when applied"""
+def retitle(db, pid, title, plan=False):
+    """the brief agent's title from the owner's inputs: it replaces the placeholder only (never a name the owner gave) -> True when applied.
+    untitled 2: an automatic name; the plan's own title (plan=True) may still take its place"""
     if not isinstance(title, str) or not title.strip():
         return False
     title = ' '.join(title.strip().strip('"\'“”‘’').split())[:60].strip()
-    return bool(title) and db.execute('UPDATE project SET name=?,untitled=NULL WHERE id=? AND untitled=1', (title, pid)).rowcount > 0
+    return bool(title) and db.execute('UPDATE project SET name=?,untitled=2 WHERE id=? AND untitled IN (1,%d)' % (2 if plan else 1), (title, pid)).rowcount > 0
 
 
 def delete(db, pid):
@@ -344,6 +386,8 @@ def delete(db, pid):
             file.unlink(missing_ok=True)
     for folder in ('workspaces', 'reviews', 'guides', 'previews', 'chats', 'supplier-document-checks'):
         shutil.rmtree(ROOT / folder / pid, ignore_errors=True)
+    import werkstatt_ablage          # its plan, milling plans, boards, renders, caches and conversations stayed behind until then
+    werkstatt_ablage.geloescht(pid)
     model_path(pid).unlink(missing_ok=True)
     return dict(id=pid, deleted=True)
 

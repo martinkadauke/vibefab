@@ -1,0 +1,42 @@
+# vibeFab:   docker compose up -d --build          then open http://<this computer>:8765
+services:
+  vibefab:
+    build: { context: ., dockerfile: docker/Dockerfile }
+    image: vibefab
+    container_name: vibefab
+    restart: unless-stopped
+    init: true
+    shm_size: 512m
+    # The container uses this computer's own network: only then can it hear the printer and the mill call out, and be reached under one address by phone and tablet.
+    # Docker Desktop (Windows, Mac): switch on "Enable host networking" in its settings, or take this line out and the two "ports" lines in; printers are then found by their address, a Carvera only with host networking.
+    network_mode: host
+    # ports:
+    #   - "8765:8765"
+    environment:
+      TZ: Europe/Berlin
+      PUID: 1000          # the user your files shall belong to (id -u, id -g)
+      PGID: 1000
+    volumes:
+      - daten:/data          # projects, settings, keys. A volume of Docker's own, because it needs real user rights: on Linux it may be a folder (./data:/data), on Windows and Mac leave it as it is. Backup: README
+      - ./files:/mnt/documents          # what you take into your hands: print files, milling jobs, drawings. May be a network share
+
+  # A second computer in the house that calculates along (slicing, toolpaths, photos). On that computer:   docker compose --profile rechner up -d --build rechner
+  # It shows its key in the log at the first start (docker compose logs rechner); enter address and key in vibeFab under Settings, Compute.
+  rechner:
+    profiles: [rechner]
+    build: { context: ., dockerfile: docker/Dockerfile }
+    image: vibefab
+    container_name: vibefab-rechner
+    restart: unless-stopped
+    init: true
+    shm_size: 512m
+    ports:
+      - "8095:8095"
+    environment:
+      VIBE_ROLLE: rechner
+    volumes:
+      - rechner:/data
+
+volumes:
+  daten:
+  rechner:

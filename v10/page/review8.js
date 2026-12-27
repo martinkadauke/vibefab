@@ -129,6 +129,8 @@
     '  float sp = pow(max(dot(N, normalize(L + V)), 0.0), 40.0) * uSpec;',
     '  vec3 base = uStress > 0.5 ? ramp(vS) : uColor;',
     '  vec3 c = base * (hemi * 0.5 + k * 0.6 + f * 0.22) + vec3(sp);',
+    '  float dk = uStress > 0.5 ? 0.0 : 1.0 - smoothstep(0.04, 0.34, max(base.r, max(base.g, base.b)));',          // a black part keeps its colour and gets its shape back
+    '  c += dk * (0.20 * k + 0.09 * f + 0.05 * (0.5 + 0.5 * dot(N, uUp)) + 0.10 * pow(1.0 - max(dot(N, V), 0.0), 3.0));',
     '  if (uHi > 0.5) { float a = uHiAmt; if (uHiMin > 0.0) a = max(a, min(0.75, uHiMin / max(length(uHiCol - c), 0.001))); c = mix(c, uHiCol, a); }',          // (the selection: at least 40 %, more on a colour near --sel, so the change always reads)
     '  gl_FragColor = vec4(c, uAlpha); }'
   ].join('\n');
@@ -156,7 +158,7 @@
     var ec = new Uint16Array(source, o, rec.ne); o += rec.ne * 2; o += (4 - o % 4) % 4;
     var ep = new Int16Array(source, o, rec.nep * 3);
     if (rec.big && !uintExt) return null;
-    var g = { nv: nv, nt: nt, big: rec.big, pos: pos, idx: idx, q: quantum };          // pos / idx: views on the blob, for drawing on the model (q: their quantum, mm)
+    var g = { nv: nv, nt: nt, big: rec.big, pos: pos, idx: idx, q: quantum, nrm: nrm };          // pos / idx: views on the blob, for drawing on the model (q: their quantum, mm); nrm: a cable bent along (vibe-kabel.js)
     g.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
     g.nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, g.nb); gl.bufferData(gl.ARRAY_BUFFER, nrm, gl.STATIC_DRAW);
     g.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
@@ -164,7 +166,7 @@
     if (nseg) {
       var lp = new Int16Array(nseg * 6), w = 0, r = 0;
       for (k = 0; k < ec.length; k++) { for (var j = 0; j < ec[k] - 1; j++) { for (d = 0; d < 6; d++) lp[w++] = ep[(r + j) * 3 + d]; } r += ec[k]; }
-      g.eb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, g.eb); gl.bufferData(gl.ARRAY_BUFFER, lp, gl.STATIC_DRAW); g.ne = nseg * 2;
+      g.eb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, g.eb); gl.bufferData(gl.ARRAY_BUFFER, lp, gl.STATIC_DRAW); g.ne = nseg * 2; g.lp = lp;
     }
     var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];                                          // exact bounds: the camera fit and the technical sheet's size
     for (k = 0; k < nv; k++) for (d = 0; d < 3; d++) { var v = pos[k * 3 + d] * quantum; if (v < lo[d]) lo[d] = v; if (v > hi[d]) hi[d] = v; }
@@ -291,6 +293,7 @@
   }
   function dropWiringParts(){if(AS)for(const p of AS.wiringParts||[])if(byId[p.id]===p)delete byId[p.id];}
   var HID = {}, TR = {}, SELP = null, XR = null, XRS = false, ISO = {}, NISO = 0, PULSE = {}, HOOKS = [], MARK = {}, CHG = {}, TIPX = null, XSET = null, BYB = {}, POSEV = 0;
+  var VBM = null;          // the moving parts' frames while the owner drags them (🖐, vibe-bewegung.js): id -> 4x4 in the assembly frame
   // XSET: the parts in X-ray (X on the selection, or a work picture's parts: every other part a faint ghost); BYB: parts by base id; POSEV: counts pose and preview changes
   // HID: hidden by hand (H); TR: transparent (T); SELP: the primary selected part (selectedParts[0]); XR: one part shown alone (SHOW ITS STRESS, a feature's body), XRS: with its stress;
   // ISO: isolated parts; PULSE: parts with recent work (by base id, they pulse); HOOKS: after-frame hooks; MARK, CHG: changed since the owner's review (a fixed tint, what changed);
@@ -488,7 +491,7 @@
       if(index>=0)pos=addv(pos,rings[index].fromTip,washerRemaining(rings,index,AS.amount));
     }
     return mul(trans(pos[0],pos[1],pos[2]),base);
-  } var A = WS==='design' && NADJ && ADJM[p.id]; if (A) return mul(B[p.body], p.inst ? mul(A, p.inst) : A); return p.inst ? mul(B[p.body], p.inst) : B[p.body]; }          // (A: MOVE's preview)
+  } var A = WS==='design' && NADJ && ADJM[p.id], VM = VBM && VBM[p.id]; if (VM) A = A ? mul(VM, A) : VM; if (A) return mul(B[p.body], p.inst ? mul(A, p.inst) : A); return p.inst ? mul(B[p.body], p.inst) : B[p.body]; }          // (A: MOVE's preview; VM: vibeFab's 🖐, vibe-bewegung.js)
 
   // ---------------- draw ----------------
   var raf = 0, PAUSED = false;          // (6 Dec, PAUSED: the phone shows another tab over the 3D view; it keeps its size and draws only for a snapshot or a pick)
@@ -934,6 +937,7 @@
   let secondaryPointer=null;
   function hoverAt(p) {                                              // the part under the pointer, its tooltip: after a move, a zoom or an orbit (never stale)
     if (!p) return;
+    if (TOOL === 'edit') { document.dispatchEvent(new CustomEvent('vibe-edit-hover', { detail: { x: p.x, y: p.y } })); return; }          // (vibeFab)
     requestPick(p.x, p.y, function (hit) { var prev = st.hover; st.hover = hit; if (hit) showTip(hit, p); else hideTip(); if (prev !== hit) dirty(); });
   }
   function stopHold() { clearTimeout(holdTimer); holdTimer = 0; }
@@ -957,7 +961,7 @@
       drag = { p: rel(e), at: rel(e), moved: 0, pan: UIKit.nav.pans(e) };
       if (!secondary && e.button === 0 && TOOL !== 'measure') holdTimer = setTimeout(function () {          // a still press of 500 ms: the same list
         holdTimer = 0; if (!drag || drag.moved >= 5 || Object.keys(ptrs).length !== 1) return;
-        var at = drag.at; drag.held = true; openDepth(at);
+        var at = drag.at; drag.held = true; if (TOOL === 'edit') { var r0 = cv.getBoundingClientRect(); document.dispatchEvent(new CustomEvent('vibe-edit-menu', { detail: { x: at.x, y: at.y, clientX: r0.left + at.x, clientY: r0.top + at.y, hold: true } })); return; } openDepth(at);
       }, 500);
     }
     hideTip();
@@ -986,7 +990,8 @@
     if(e.pointerId===secondaryPointer){
       secondaryPointer=null;
       if(click)viewportMenuAt(e);
-    }else if(click && TOOL==='measure')measureClick(p.x,p.y);
+    }else if(click && TOOL==='edit')document.dispatchEvent(new CustomEvent('vibe-edit-click',{detail:{x:p.x,y:p.y,add:clickMode(e)==='toggle',touch:e.pointerType!=='mouse',clientX:e.clientX,clientY:e.clientY}}));          // (vibeFab)
+    else if(click && TOOL==='measure')measureClick(p.x,p.y);
     else if (click) {
       var hit = pickAt(p.x, p.y);
       if (AS && AS.elecFocus) document.dispatchEvent(new CustomEvent('board-assembly-pick', { detail: { id: hit ? hit.id : null } }));          // (11 Dec: the Electronics schematic follows a pick in 3D)
@@ -1002,13 +1007,18 @@
   cv.addEventListener('pointerleave', function () { lastPointer = null; if (!drag) { st.hover = null; hideTip(); dirty(); } });
   cv.addEventListener('wheel', function (e) { if(AS)AS.manualCamera=true; e.preventDefault(); closeComponentMenu(); closeDepth(); land(); cam.dist = clampDist(UIKit.nav.zoom(cam.dist, e.deltaY)); dirty(); hoverAt(lastPointer || rel(e)); }, { passive: false });          // (a zoom also closes an open menu and the list under the cursor: what they were for moved)
   cv.addEventListener('dblclick', function (e) {                    // a double click: fly to that part; on empty canvas, to everything
-    if (TOOL === 'measure') return;
+    if (TOOL === 'measure' || TOOL === 'edit') return;
     var p = rel(e), hit = pickAt(p.x, p.y);
     flyTo(null, null, null, null, hit ? [hit] : null);
   });
   // (15 Dec) how the view turns, moves and zooms: ui-kit.js (UIKit.nav), the one source the printer's bed takes too
   function orbit(dx, dy) { UIKit.nav.orbit(cam, dx, dy); if (st.view) { st.view = ''; viewChanged(); } dirty(); }
-  function clampDist(d) { return Math.max(60, Math.min(9000, d)); }
+  var weiteste = 9000, weitesteVon = '';          // how far away the eye may go: six times the size of the object. A house drawn in its real size is twenty meters long, and nine meters from it nobody sees the whole
+  function clampDist(d) {
+    var alle = sceneParts(), von = alle.length + '|' + POSEV;
+    if (von !== weitesteVon) { var b = alle.length ? bounds(alle, false, true) : null; weitesteVon = von; weiteste = Math.max(9000, b ? 6 * Math.hypot(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) : 0); }
+    return Math.max(60, Math.min(weiteste, d));
+  }
   function pan(dx, dy) {
     var [right,up]=camAxes(), wpp = 2 * cam.dist * Math.tan(cam.fov / 2) / Math.max(1, cv.clientHeight);
     UIKit.nav.pan(cam, dx, dy, right, up, wpp);
@@ -1337,8 +1347,8 @@
     var n = 0, m = 0; sceneParts().forEach(function (p) { if (offVariant(p)) return; if (HID[p.id]) n++; else if (TR[p.id]) m++; });
     var shows = displayable(), mode = !shows ? '' : NISO ? 'isolate' : XSET || XR ? 'xray' : n || m ? 'hidden' : '';
     $('hidn').hidden = !mode; $('hidn').dataset.mode = mode;
-    $('hidnt').textContent = mode === 'isolate' ? 'ISOLATED · ' + NISO : mode === 'xray' ? 'X-RAY' : [n ? n + ' HIDDEN' : '', m ? m + ' TRANSPARENT' : ''].filter(Boolean).join(' · ');
-    $('showall').textContent = mode === 'hidden' ? 'SHOW ALL' : 'EXIT';
+    $('hidnt').textContent = window.VibeTools ? (mode === 'isolate' ? 'Nur ' + (NISO === 1 ? 'dieses Teil' : NISO + ' Teile') : mode === 'xray' ? 'Rest durchsichtig' : [n ? n + ' ausgeblendet' : '', m ? m + ' durchsichtig' : ''].filter(Boolean).join(' · ')) : mode === 'isolate' ? 'ISOLATED · ' + NISO : mode === 'xray' ? 'X-RAY' : [n ? n + ' HIDDEN' : '', m ? m + ' TRANSPARENT' : ''].filter(Boolean).join(' · ');
+    $('showall').textContent = window.VibeTools ? (mode === 'hidden' ? 'Alle zeigen' : 'Beenden') : mode === 'hidden' ? 'SHOW ALL' : 'EXIT';
     $('showall').title = mode === 'hidden' ? tipOf('showAll') : mode === 'isolate' ? tipOf('isolate', 'Exit isolate') : tipOf('xray', 'Exit X-ray');
   }
   $('showall').addEventListener('click', function () {
@@ -1715,6 +1725,7 @@
       h.push(menuItem('section','Section',{checked:SEC.on}),menuItem('ortho','Orthographic',{checked:!!st.ortho,key:''}));
     }else{
       h.push(menuItem('fit','Fit'));
+      if(list.length===1 && window.VibeEdit && VibeEdit.can(list[0]))h.push(menuItem('vibeEdit','Form bearbeiten',{key:'E',lead:'✏️'}));          // (vibeFab: the 3D editor, vibe-edit.js)
       // (11 Dec: no 'Find in tree': a click in 3D already selects the part in the tree)
       const hidden=modeActive(list,'hide');
       h.push(menuItem('xray','X-ray',{checked:modeActive(list,'xray'),disabled:!shows}),menuItem('transparent','Transparent',{checked:modeActive(list,'transparent'),disabled:!shows}),
@@ -1749,6 +1760,7 @@
     closeComponentMenu(cmd!=='remove' && cmd!=='findInTree');
     if(cmd==='chat'){if(window.BoardWork && BoardWork.attachParts)BoardWork.attachParts(list.map(p=>p.id),n.label,list[0] && typeof groupPath==='function' ? groupPath(list[0]) : '');return;}
     if(cmd==='fit')fitSelection(list);
+    else if(cmd==='vibeEdit'){if(window.VibeEdit)VibeEdit.start(list[0].id);}
     else if(cmd==='findInTree'){const p=list[0];if(p){if($('tree').classList.contains('folded'))setTree(true,true);reveal(p);const el=rowOf(p);if(el)focusRow(+el.dataset.r);}}
     else if(cmd==='xray' || cmd==='transparent' || cmd==='isolate' || cmd==='hide')rowAction(n,cmd);
     else if(cmd==='natural')recordDisplay('Natural colour · '+n.label,()=>setComponentColors(list,null));
@@ -1765,6 +1777,7 @@
     openContextMenu({kind:'part',parts:selectedParts.slice(),...extra},x,y);
   }
   function viewportMenuAt(e){
+    if(TOOL==='edit'){const at=rel(e);document.dispatchEvent(new CustomEvent('vibe-edit-menu',{detail:{x:at.x,y:at.y,clientX:e.clientX,clientY:e.clientY}}));return;}          // (vibeFab: the editor's own menu)
     const pos=rel(e),hit=pickAt(pos.x,pos.y);
     if(!hit){openContextMenu({kind:'empty',anchor:cv,from:'canvas'},e.clientX,e.clientY);return;}
     partMenu([hit],e.clientX,e.clientY,{anchor:cv,from:'canvas'});
@@ -1837,6 +1850,7 @@
       (kids?'<button type="button" class="tt" data-do="open" tabindex="-1" aria-label="'+(open?'Collapse':'Expand')+'" title="'+(open?'Collapse':'Expand')+'">'+CHEVRON+'</button>':'<span class="tt" aria-hidden="true"></span>')+
       '<span class="tn" data-do="sel" title="'+esc(n.label)+'">'+esc(n.label)+'</span>'+
       (c && n.parts.every(ghostP) ? '<small class="role-tag" title="Reference object: fit and clearance only">REFERENCE</small>' : '')+(c>1 ? '<small class="count">'+c+'</small>' : '')+
+      (c ? '<button type="button" class="row-tool wunsch" data-do="wunsch" tabindex="-1" aria-label="Ändern: '+esc(n.label)+'" title="Was soll hier anders werden?">💬</button>' : '')+          // words for this one part
       '<button type="button" class="row-tool eye" data-do="hide" tabindex="-1" aria-pressed="false" aria-label="Hide '+esc(n.label)+'" title="'+esc(tipOf('hide'))+'">'+icon('eye')+'</button></div>';
   }
   function buildTree(keepFocus=true) {
@@ -1917,6 +1931,11 @@
     if (!n) return;
     if (d === 'open') { treeFocus = n.key; setOpen(n, !isOpen(n), false); return; }
     if (d === 'hide') { if (displayable()) rowAction(n, 'hide'); return; }
+    if (d === 'wunsch') {          // (several picked and this row among them: the words go to all of them)
+      const sel = new Set(selectedParts);
+      if (!n.parts.every(p => sel.has(p))) { treeFocus = n.key; chooseParts(n.parts, 'replace', { fromTree: true, anchor: n.key }); }
+      if (window.VibeSchale) window.VibeSchale.wunsch(); return;
+    }
     if (e.detail > 1) return;                                        // (the second click of a double click)
     rowClick = { key: n.key, x: e.clientX, y: e.clientY, t: e.timeStamp };
     rowChoose(n, e);
@@ -2573,9 +2592,10 @@
     }
   }
   function setTool(t) {
-    if (['select', 'move', 'rotate', 'measure'].indexOf(t) < 0) return;
+    if (['select', 'move', 'rotate', 'measure', 'edit'].indexOf(t) < 0) return;          // edit: the 3D editor picks faces, edges, corners (vibe-edit.js)
     if (t !== TOOL) MEAS = [];
-    TOOL = t; cv.classList.toggle('meas', t === 'measure'); toolUI(); dirty();
+    var was = TOOL; TOOL = t; cv.classList.toggle('meas', t === 'measure'); cv.classList.toggle('vedit', t === 'edit'); toolUI(); dirty();
+    if (was !== t && (was === 'edit' || t === 'edit')) document.dispatchEvent(new CustomEvent('vibe-edit-tool', { detail: { on: t === 'edit' } }));
   }
   function reviewIdentity(){
     return [PROJECT_ID,PROJECT?.revision ?? DATA.assembly?.projectRevision ?? null,R.design ?? null,DATA.assembly?.cadSignature ?? null,...(PROJECT?.pose?[PROJECT.pose]:[])];
@@ -2686,6 +2706,7 @@
     return action;
   }
   function historyFeedback(message){
+    if(window.VibeStaende)return;          // (vibeFab: its own words, and never the timeline over the model)
     if(railOpen)rail.status(message);
     else if(WS==='design')openFeatureRail().then(()=>rail?.status(message));
   }
@@ -2907,7 +2928,7 @@
     FLYS.hidden = !SEC.on;
     if (SEC.on) {
       FLYS.innerHTML = [0, 1, 2].map(function (i) { return '<button type="button" class="ab" data-ax="' + i + '" aria-pressed="' + (SEC.ax === i) + '" style="color:' + AXC[i] + '" title="' + AXL[i] + '">' + AXL[i] + '</button>'; }).join('') +
-        '<span class="fr"><input id="sf" type="number" step="1" title="mm"><small>MM</small></span>' + UIKit.flyButton('flip', 'Flip');
+        '<span class="frow"><input id="sf" type="number" step="1" title="mm"><small>MM</small></span>' + UIKit.flyButton('flip', 'Flip');
       FLYS.style.top = flyTop($('secb'));
     }
     flyVals();
@@ -5112,7 +5133,7 @@
       window.BoardWork?.refresh?.();
     }catch(error){
       if(stamp===revisionRequest && railOpen)rail.status(error.message);
-    }finally{if(stamp===revisionRequest)swapping=false;historyCommands?.sync();}
+    }finally{if(stamp===revisionRequest)swapping=false;historyCommands?.sync();document.dispatchEvent(new CustomEvent('vibe-stand'));}
   }
   function applyProjectScene(next,buf,model){
     const wasEmpty=!parts.length, camera=camNow(), face=st.view, projection=st.ortho;
@@ -6117,7 +6138,26 @@
       setUnit: function (u) { if (!UNEXT[u]) return; UNIT = u; try { localStorage.setItem(UNIT_KEY, u); } catch (e) { /* this visit only */ } dirty(); },          // (Settings: the forces' labels on the model)
       group: function (id) { var p = byId[id] || (BYB[id] || [])[0]; if (!p) return ''; return GROUPS[sectionIndex(p, FAST.test(p.id) ? fastenerHosts() : null)][0]; }
     };
-    Object.assign(window.BoardViewer, { cover: setCover, freeArea: freeArea, partMesh: partMesh });          // (12 Dec, wiring.js: the docked wiring panel; wiring-real.js: the realistic drawing)
+    Object.assign(window.BoardViewer, { cover: setCover, freeArea: freeArea, partMesh: partMesh });
+    // vibe-staende.js: the model's versions: what is shown, a step back or on, one version in place
+    window.BoardViewer.stand = {
+      nun: function () { return PROJECT ? { head: PROJECT.head, revision: PROJECT.revision, navigation: PROJECT.navigation, history: PROJECT.history || [] } : {}; },
+      zeig: async function (id, live) { ownRevisions.add(id); await showProjectRevision(id, 'riding', !!live, 'push'); if (PROJECT.revision !== id) throw Error('Diese Version ließ sich nicht laden.'); },
+      geh: async function (direction) { const action = PROJECT && PROJECT.navigation && PROJECT.navigation[direction]; if (!action) throw Error('Da gibt es nichts mehr.'); await applyHistory(direction, action); }
+    };
+    window.BoardViewer.bewegung = function (M) { VBM = M || null; POSEV++; dirty(); };
+    window.BoardViewer.geometrie = function (id) { var p = byId[id], g = p && p.g; return g ? { pos: g.pos, nrm: g.nrm, lp: g.lp || null, q: g.q || QS, nv: g.nv } : null; };          // a cable bent along, vibe-kabel.js
+    window.BoardViewer.setGeometrie = function (id, pos, nrm, lp) {
+      var p = byId[id], g = p && p.g; if (!g) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW); g.pos = pos;
+      if (nrm) { gl.bindBuffer(gl.ARRAY_BUFFER, g.nb); gl.bufferData(gl.ARRAY_BUFFER, nrm, gl.DYNAMIC_DRAW); g.nrm = nrm; }
+      if (lp && g.eb) { gl.bindBuffer(gl.ARRAY_BUFFER, g.eb); gl.bufferData(gl.ARRAY_BUFFER, lp, gl.DYNAMIC_DRAW); g.lp = lp; }
+      POSEV++; dirty();
+    };          // 🖐 the moving parts where the owner dragged them
+    window.BoardViewer.xrayOnly = function (ids) {          // (vibeFab: the 3D editor) these parts solid, the rest ghosts, the camera where it is
+      var L = ids && ids.length ? listOf(ids) : []; XR = null; XRS = false; XSET = L.length ? {} : null;
+      L.forEach(function (p) { XSET[p.id] = 1; delete HID[p.id]; }); paint(); legend(); hiddenHud(); paintTree(); dirty();
+    };          // (12 Dec, wiring.js: the docked wiring panel; wiring-real.js: the realistic drawing)
     document.dispatchEvent(new Event('board-viewer-ready'));          // (10 Dec, round 2: the work dashboard starts in this same task, so there is no moment where the viewer is ready and its controls are not)
   }
   var jobs = [gunzip(b64ToBytes($('meshdata').textContent.trim()))], sEl2 = $('stressdata');

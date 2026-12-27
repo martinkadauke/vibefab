@@ -1,0 +1,6 @@
+# What lies on the black bed of the Air is said in the app (stock, spoilboards). Here only what belongs to the machine and always applies:
+# the keep-out zones around the tool length probe and its screw, [x, y, r, art] in mm from anchor 1. No cutter, no probe and no pin gets in there, with or without a board.
+sperren = [
+  [291.15, 205.10, 40.00, "taster_sperrzone"],
+  [279.94, 195.19, 40.00, "taster_sperrzone"],
+]

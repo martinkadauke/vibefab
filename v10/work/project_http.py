@@ -30,7 +30,10 @@ APPEARANCE_VERSION = hashlib.sha256((ASSETS / 'material_appearance.py').read_byt
 PAGE_HEADERS = {'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
                 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff'}
 STATIC = {'cura-profile.gif':'image/gif','dialogs.js':'application/javascript','dialogs.css':'text/css','settings.js':'application/javascript','settings.css':'text/css','compute.js':'application/javascript','compute.css':'text/css','project-brief.js':'application/javascript','project-brief.css':'text/css','workshop.js':'application/javascript','workshop.css':'text/css','machine-page.js':'application/javascript','component-progress.js':'application/javascript','measurements.js':'application/javascript','project-tools.js':'application/javascript','workbench8.css':'text/css', 'projects.css':'text/css', 'projects.js':'application/javascript', 'qr8.js':'application/javascript','questions.js':'application/javascript','questions.css':'text/css','turns.js':'application/javascript','turns.css':'text/css','logins.js':'application/javascript','app.js':'application/javascript',
-          'new-project.js':'application/javascript','new-project.css':'text/css','restart.js':'application/javascript','ui-kit.js':'application/javascript'}
+          'new-project.js':'application/javascript','new-project.css':'text/css','restart.js':'application/javascript','ui-kit.js':'application/javascript','de.js':'application/javascript','en.js':'application/javascript','vibe-icons.js':'application/javascript','vibe-stimme.js':'application/javascript','vibe-stimme.css':'text/css','vibe-tools.js':'application/javascript','vibe-netz.js':'application/javascript','vibe-sagen.js':'application/javascript','vibe-sagen.css':'text/css','vibe-bestand.js':'application/javascript','vibe-bestand.css':'text/css','vibe-dateien.js':'application/javascript','vibe-dateien.css':'text/css','vibe-splash.js':'application/javascript','vibe-splash.css':'text/css','vibe-tools.css':'text/css','vibe-edit.js':'application/javascript','vibe-edit.css':'text/css','vibe-bewegung.js':'application/javascript','vibe-bewegung.css':'text/css','vibe-kabel.js':'application/javascript','vibe-platine.js':'application/javascript','vibe-platine.css':'text/css',
+          'vibe-push.js': 'application/javascript', 'vibe-schriften.json': 'application/json', 'vibe-handlaser.js': 'application/javascript', 'vibe-handlaser.css': 'text/css', 'vibe-zeit.js': 'application/javascript', 'vibe-zeit.css': 'text/css', 'vibe-laden.js': 'application/javascript', 'vibe-push.css': 'text/css', **{'vibe-%s.js' % n: 'application/javascript' for n in ('archiv', 'schale', 'plan', 'fertigen', 'slicer', 'start', 'werkstatt', 'musik', 'zeitraffer', 'einkauf', 'staende', 'fraesjob', 'cam', 'film', 'opferstueck', 'aufbau', 'leiste')}, **{'vibe-%s.css' % n: 'text/css' for n in ('archiv', 'schale', 'plan', 'fertigen', 'slicer', 'start', 'werkstatt', 'musik', 'einkauf', 'staende', 'fraesjob', 'cam', 'film', 'opferstueck', 'leiste')}}
+# (vibeFab: every page file of ours is served because it is there. A list by hand was forgotten three times)
+STATIC.update({f.name: 'text/css' if f.suffix == '.css' else 'application/javascript' for f in (Path(__file__).resolve().parents[1] / 'page').glob('vibe-*') if f.suffix in ('.js', '.css')})
 MAX_UPLOAD = 1024 ** 3
 PROJECT_PATH = re.compile(r'^/p/(folding-board|[0-9a-f]{20})/(.*)$')
 # (13 Dec) a phone installs the builder as an app (a PWA).
@@ -39,19 +42,21 @@ PROJECT_PATH = re.compile(r'^/p/(folding-board|[0-9a-f]{20})/(.*)$')
 # screen reads them before it is paired.
 APP_FILES = {'/manifest.webmanifest': ('manifest.webmanifest', 'application/manifest+json'), '/sw.js': ('sw.js', 'application/javascript'),
              '/apple-touch-icon.png': ('apple-touch-icon.png', 'image/png'), '/icon-192.png': ('icon-192.png', 'image/png'),
-             '/icon-512.png': ('icon-512.png', 'image/png'), '/icon-maskable-512.png': ('icon-maskable-512.png', 'image/png')}
+             '/icon-512.png': ('icon-512.png', 'image/png'), '/icon-maskable-512.png': ('icon-maskable-512.png', 'image/png'),
+             '/icon-maskable-432.png': ('icon-maskable-432.png', 'image/png'), '/icon-splash-1024.png': ('icon-splash-1024.png', 'image/png'),
+             '/badge-96.png': ('badge-96.png', 'image/png'), '/favicon.svg': ('favicon.svg', 'image/svg+xml'), '/favicon.ico': ('favicon.png', 'image/png')}
 _APP = json.loads((ASSETS / 'manifest.webmanifest').read_text())
 # Every page a phone opens carries these (the Projects page; the board and a project's page as served; the pairing pages): the manifest, the bar's
 # colour (white: app.js turns it dark with the page's own dark theme, never the system's) and what an iPhone's Add to Home Screen reads
 APP_HEAD = ('<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="%s"><meta name="apple-mobile-web-app-capable" content="yes">'
             '<meta name="apple-mobile-web-app-title" content="%s"><meta name="apple-mobile-web-app-status-bar-style" content="default">'
-            '<link rel="apple-touch-icon" href="/apple-touch-icon.png">') % (escape(_APP['theme_color']), escape(_APP['short_name']))
+            '<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">') % (escape(_APP['theme_color']), escape(_APP['short_name']))
 APP_SCRIPT = '<script defer src="/project-assets/app.js"></script>'          # (the bar's colour with the dark theme; the service worker in a secure context)
 
 
 def matches(path):
-    return (path == '/workshop' or path.startswith('/workshop/') or path in ('/projects', '/projects/list', '/projects/archive', '/projects/delete', '/logins') or
-            path.startswith(('/project-assets/', '/p/', '/logins/')) or path in APP_FILES)
+    return (path == '/workshop' or path.startswith('/workshop/') or path in ('/projects', '/projects/list', '/projects/archive', '/projects/delete', '/projects/papierkorb', '/projects/zurueck', '/projects/endgueltig', '/projects/diktat', '/projects/diktat/live', '/logins', '/werkstatt', '/ipad', '/werkstatt/stand', '/werkstatt/tat', '/werkstatt/bestand/bild', '/werkstatt/bild', '/werkstatt/blatt', '/werkstatt/zeitraffer', '/werkstatt/live') or
+            path.startswith(('/project-assets/', '/p/', '/logins/', '/werkstatt/ton/', '/werkstatt/archiv/', '/werkstatt/filme/', '/werkstatt/handlaser/', '/mcp/')) or path == '/mcp' or path in APP_FILES)
 
 
 def scoped_token(secret, pid):
@@ -249,20 +254,21 @@ def dispatch(h, url, secret, lan):
         board_pdf.start_preparing()          # (12 Dec) once: the board's assembly PDFs are made in the background after a code or design change
     except Exception:          # (never in the way of a request)
         pass
+    h.begonnen = False
     try:
         return route(h, url, secret, lan)
     except P.Conflict as exc:
         return h._send(409, {'error':str(exc)})
-    except LookupError as exc:
-        return h._send(404, {'error':str(exc)})
     except (BrokenPipeError, ConnectionResetError):
         return
-    except subprocess.TimeoutExpired:
-        return h._send(503, {'error':'CAD generation timed out. The current revision is safe.'})
-    except (OSError, sqlite3.Error):
-        return h._send(503, {'error':'Project storage is unavailable. Try again after checking the Mac’s disk space.'})
-    except (ValueError, OverflowError) as exc:
-        return h._send(400, {'error':str(exc)})
+    except Exception as exc:          # (a mistake in the program once broke the connection off, and the page said "Keine Verbindung", or showed a bare key name like "'gruppen'". Now the error is noted, and the page says so)
+        import werkstatt_pannen
+        text = 'Das hat zu lange gedauert. Gespeichert ist der Stand davor.' if isinstance(exc, subprocess.TimeoutExpired) else werkstatt_pannen.fuer_ihn(exc, url.path)
+        if getattr(h, 'begonnen', False):          # (the answer had begun: nothing can be put behind it)
+            h.close_connection = True
+            return
+        code = 404 if isinstance(exc, LookupError) else 503 if isinstance(exc, (subprocess.TimeoutExpired, OSError, sqlite3.Error)) else 400 if isinstance(exc, (ValueError, OverflowError)) else 500
+        return h._send(code, {'error':text})
 
 
 def workspace(pid):
@@ -301,7 +307,7 @@ def model_preview(h, db, pid, query):
                 temp.replace(file)
             finally:
                 temp.unlink(missing_ok=True)
-    return h._send(200, file.read_bytes(), 'image/png', PAGE_HEADERS, cache='private, max-age=3600' if wanted and query.get('v') == [P.preview_stamp(pid, revision)] else 'no-store')
+    return h._send(200, file.read_bytes(), 'image/png', PAGE_HEADERS, cache='private, max-age=31536000, immutable' if wanted and query.get('v') == [P.preview_stamp(pid, revision)] else 'no-store')
 
 
 def design_available(db, pid):
@@ -416,6 +422,8 @@ def continue_after_answer(db, pid, answer):
 
 def route(h, url, secret, lan):
     path = url.path
+    import werkstatt_rechenbuch as RB
+    RB.fuer((RB.ID.search(path) or [None])[0])          # (what this request computes is for this project; a thread serves one after the other, so none is said too)
     post = h.command == 'POST'
     writing = h.command in ('POST', 'PATCH')
     if path in APP_FILES:          # (13 Dec) the installable app's files: anyone who reaches this Mac by one of its names, paired or not
@@ -425,12 +433,22 @@ def route(h, url, secret, lan):
         return h._send(200, page_sources.read_bytes(name), kind, {'X-Content-Type-Options':'nosniff'})
     if path.startswith('/project-assets/') and not post:
         name = path.split('/')[-1]
-        if name in ('Gabarito-800.ttf', 'JetBrainsMono-300.ttf', 'JetBrainsMono-500.ttf'):
+        if name in ('Gabarito-800.ttf', 'JetBrainsMono-300.ttf', 'JetBrainsMono-500.ttf', 'Roboto-400.ttf', 'Roboto-500.ttf'):
             font = ASSETS.parents[1] / 'v7' / 'study' / 'fonts' / name
-            return h._send(200, font.read_bytes(), 'font/ttf', PAGE_HEADERS, cache='public, max-age=86400')
+            return h._send(200, font.read_bytes(), 'font/ttf', PAGE_HEADERS, cache='public, max-age=31536000, immutable')
         if name in STATIC:          # (13 Dec) as the server serves its page sources: while its code is stale, those it started with (page_sources)
-            import page_sources
-            return h._send(200, page_sources.read_bytes(name), STATIC[name], PAGE_HEADERS)
+            import seiten_marken          # (vibeFab: kept on the phone under the mark of its content)
+            return seiten_marken.senden(h, name, STATIC[name], PAGE_HEADERS, parse_qs(url.query).get('v', [''])[0])
+    if path == '/mcp' or path.startswith('/mcp/'):          # the owner's other Claude Code threads: no paired browser, they bring a key of their own (werkstatt_mcp)
+        import werkstatt_mcp
+        return werkstatt_mcp.http(h, path)
+    if path.startswith('/werkstatt/ton/') and h.command in ('GET', 'HEAD'):          # (vibeFab) a track for the workshop's speaker: it is no paired browser, its address is signed
+        import werkstatt_musik
+        return werkstatt_musik.ton(h, path)
+    if path == '/werkstatt/live' and h.command == 'GET':          # (vibeFab) the printer's camera, running
+        if not h._device(): return h._notpaired()
+        import werkstatt_kamera
+        return werkstatt_kamera.strom(h)
     if path == '/workshop' or path.startswith('/workshop/'):
         import workshop_http
         return workshop_http.settings(h,url,secret)
@@ -449,26 +467,177 @@ def route(h, url, secret, lan):
                     UNION ALL SELECT 1 FROM project_message WHERE project=?
                     UNION ALL SELECT 1 FROM brief_input WHERE project=? LIMIT 1""",(P.BOARD,)*4).fetchone()
                 if not saved:rows=[row for row in rows if row['id']!=P.BOARD or row['revision']]
-            return h._send(200,rows)
+            import werkstatt_plan
+            import werkstatt_projekte          # (and those that were not made here: their folders on the NAS)
+            werkstatt_plan.liste(db,rows)          # (vibeFab) what each project is doing now, its open questions, when it was last touched
+            import werkstatt_uebernehmen          # (taken over from elsewhere: in the list it is its folder, the whole project; its parts are one tap further)
+            rows=werkstatt_uebernehmen.zusammen(rows,[dict(r) for r in werkstatt_projekte.liste()])
+            import werkstatt_naechstes
+            return h._send(200,werkstatt_naechstes.wege(werkstatt_projekte.dran(rows)))
     if path == '/projects':
         if not full: return h._notpaired()
         if not post: return page(h, scoped_token(secret, 'library'), 'library', secret)
+    if path == '/ipad':          # short enough to type on a tablet at the mill: straight to its camera page
+        if not full: return h._notpaired()
+        return h._send(303, b'', extra={'Location': '/werkstatt#zeitraffer'})
+    if path == '/werkstatt':          # the owner's machines: vibemill, the Carvera's controller, inside the builder (werkstatt_page.py)
+        if not full: return h._notpaired()
+        if post: return h._send(405, {'error':'Method unavailable.'})
+        import werkstatt_page
+        return h._send(200, werkstatt_page.page(APP_HEAD, scoped_token(secret, 'library')), 'text/html', werkstatt_page.headers())
+    if path == '/werkstatt/bestand/bild':          # a photo for the stock: kept small and without the place it was taken at (werkstatt_bestand)
+        if not full: return h._notpaired()
+        if not post: return h._send(405, {'error':'Method unavailable.'})
+        n = int(h.headers.get('Content-Length') or 0)
+        if not 0 < n <= 40 * 1024 * 1024:
+            h.close_connection = True
+            return h._send(413, {'error':'Dieses Foto ist zu groß.'})
+        roh = h.rfile.read(n)          # (read before any answer: the browser is still sending)
+        if not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
+            return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
+        import werkstatt_bestand
+        return h._send(200, {'id': werkstatt_bestand.bild_neu(roh)})
+    if path == '/werkstatt/zeitraffer':          # a picture from the owner's tablet, filming the mill: straight on to vibemill
+        if not full: return h._notpaired()
+        n = int(h.headers.get('Content-Length') or 0)
+        if not post or not 0 < n <= 6_000_000 or not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
+            h.close_connection = True
+            return h._send(403 if post else 405, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
+        import werkstatt_fraese
+        q = parse_qs(url.query or '')
+        try: return h._send(200, werkstatt_fraese.zeitraffer_bild((q.get('mappe') or [''])[0], (q.get('datei') or [''])[0], h.rfile.read(n)))
+        except RuntimeError as exc: return h._send(503, {'error':str(exc)})
+    if path.startswith('/werkstatt/archiv/'):          # the print archive: a print's film and file (with Range), and the slicer with a print on its bed
+        if not full: return h._notpaired()
+        if post and not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
+            return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
+        import werkstatt_archiv
+        return werkstatt_archiv.http(h, path[18:], parse_qs(url.query or ''), body(h) if post else None)
+    if path.startswith('/werkstatt/handlaser/'):          # the laser by hand: the user's picture and its raster go straight through to vibemill, nothing of them stays here
+        if not full: return h._notpaired()
+        roh = None
+        if post:
+            n = int(h.headers.get('Content-Length') or 0)
+            if not 0 < n <= 40 * 1024 * 1024:
+                h.close_connection = True
+                return h._send(413, {'error':'Dieses Bild ist zu groß.'})
+            roh = h.rfile.read(n)          # (read before any answer: the browser is still sending)
+            if not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
+                return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
+        import werkstatt_handlaser
+        return werkstatt_handlaser.http(h, path[21:], parse_qs(url.query or ''), roh)
+    if path == '/werkstatt/historie':          # a print file the owner chose, into the archive (werkstatt_historie)
+        if not full: return h._notpaired()
+        if not post: return h._send(405, {'error':'Method unavailable.'})
+        n = int(h.headers.get('Content-Length') or 0)
+        if not 0 < n <= 400 * 1024 * 1024:
+            h.close_connection = True
+            return h._send(413, {'error':'Diese Datei ist zu groß.'})
+        roh = h.rfile.read(n)
+        if not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
+            return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
+        import werkstatt_historie
+        q = parse_qs(url.query or '')
+        try: return h._send(200, werkstatt_historie.nimm((q.get('name') or [''])[0], (q.get('t') or [''])[0], roh))
+        except (OSError, ValueError, RuntimeError) as e: return h._send(400, {'error':str(e)[:200]})
+    if path.startswith('/werkstatt/filme/'):          # time lapses, recordings and a job's own file, with Range
+        if not full: return h._notpaired()
+        if post: return h._send(405, {'error':'Method unavailable.'})
+        import werkstatt_film
+        return werkstatt_film.http(h, path[17:], parse_qs(url.query or ''))
+    if path == '/werkstatt/blatt':          # a sheet to hand on: PDF, or its pages as pictures
+        if not full: return h._notpaired()
+        import werkstatt_blatt
+        q = {k: v[0][:4000 if k == 'nur' else 400] for k, v in parse_qs(url.query or '').items()}
+        if post:          # (a view the user has turned, as it was on the phone)
+            n = int(h.headers.get('Content-Length') or 0)
+            if not 0 < n <= 8_000_000:
+                h.close_connection = True
+                return h._send(413, {'error':'Dieses Bild ist zu groß.'})
+            roh = h.rfile.read(n)
+            if not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
+                return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
+            return h._send(200, {'blatt': werkstatt_blatt.dazu(q, roh)})
+        if q.get('form') == 'datei':
+            return werkstatt_blatt.datei_senden(h, q)
+        try:
+            typ, data, name = werkstatt_blatt.datei(q)
+        except RuntimeError as exc:
+            return h._send(503, {'error':str(exc)})
+        from urllib.parse import quote as _q
+        return h._send(200, data, typ, {**PAGE_HEADERS, 'Content-Disposition': "%s; filename*=UTF-8''%s" % ('attachment' if q.get('laden') else 'inline', _q(name))}, cache='private, max-age=600')
+    if path in ('/werkstatt/stand', '/werkstatt/bild', '/werkstatt/tat'):          # the workshop page: what it shows, its pictures, the owner's orders
+        if not full: return h._notpaired()
+        if post != (path == '/werkstatt/tat'): return h._send(405, {'error':'Method unavailable.'})
+        import werkstatt_page
+        q = parse_qs(url.query or '')
+        was = (q.get('was') or [''])[0]
+        if path == '/werkstatt/stand':
+            try:
+                return h._send(200, werkstatt_page.stand(was, q, h))
+            except RuntimeError as exc:          # (Jellyfin or vibemill does not answer)
+                return h._send(503, {'error':str(exc)})
+        if path == '/werkstatt/bild':
+            typ, data, cache = werkstatt_page.datei(was, q)
+            return h._send(200, data, typ, PAGE_HEADERS, cache=cache)
+        if not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
+            return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
+        try:
+            return h._send(200, werkstatt_page.tat(body(h), h))
+        except RuntimeError as exc:          # (vibemill, Jellyfin or the speaker does not answer)
+            return h._send(503, {'error':str(exc)})
     if path == '/projects/archive':          # (12 Dec) the Projects page hides a project, or restores it (projects.archive)
         if not full: return h._notpaired()
         if not post: return h._send(405, {'error':'Method unavailable.'})
         if not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
             return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
         request = body(h)
+        if str(request.get('id') or '').startswith('ordner:'):          # (one that was not made here: werkstatt_projekte)
+            import werkstatt_projekte
+            return h._send(200, werkstatt_projekte.archiv(str(request['id'])[7:], bool(request.get('archived'))))
         with P.database() as db:
             return h._send(200, P.archive(db, P.clean(request.get('id'), 40, 'a project'), request.get('archived')))
-    if path == '/projects/delete':          # (13 Dec: projects can be deleted) an archived project, never the board (projects.delete)
+    if path == '/projects/diktat/live' and post:          # (the words while the user is still speaking)
+        if not full: return h._notpaired()
+        if not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
+            return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
+        import werkstatt_diktat
+        return h._send(200, werkstatt_diktat.live(h))
+    if path == '/projects/diktat':          # 🎤 on the New project page, before there is a project: speech -> text (local whisper)
+        if not full: return h._notpaired()
+        if not post:          # (the page asks before the first 🎤: is the Mac Studio's speech service up?)
+            import werkstatt_sprache
+            return h._send(200, {'mac': werkstatt_sprache.gesund(frisch=True), 'warnung': None if werkstatt_sprache.gesund() else
+                                 'Die Spracherkennung antwortet nicht'})
+        if not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
+            return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
+        n = int(h.headers.get('Content-Length') or 0)
+        if not 0 < n <= 60 * 1024 * 1024:
+            h.close_connection = True
+            return h._send(413, {'error':'Aufnahme leer oder zu lang (höchstens etwa 30 Minuten).'})
+        import werkstatt_edit
+        return h._send(200, werkstatt_edit.diktat(h.rfile.read(n)))
+    if path == '/projects/papierkorb' and not post:
+        if not full: return h._notpaired()
+        import werkstatt_papierkorb
+        return h._send(200, werkstatt_papierkorb.liste())
+    if path in ('/projects/delete', '/projects/zurueck', '/projects/endgueltig'):          # (projects can be deleted) every kind, whole, into the bin and back (werkstatt_papierkorb; projects.delete is its last step)
         if not full: return h._notpaired()
         if not post: return h._send(405, {'error':'Method unavailable.'})
         if not hmac.compare_digest(scoped_token(secret, 'library').encode(), h.headers.get('X-Project-Token','').encode()):
             return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
         request = body(h)
-        with P.database() as db:
-            return h._send(200, P.delete(db, P.clean(request.get('id'), 40, 'a project')))
+        import werkstatt_papierkorb as PK
+        if path != '/projects/delete':
+            return h._send(200, (PK.zurueck if path == '/projects/zurueck' else PK.endgueltig)(P.clean(request.get('key'), 40, 'a project')))
+        foto = b''
+        if str(request.get('foto') or '').startswith('/werkstatt/bild?'):          # (the picture the project is recognized by: its address leads nowhere once the folder has moved)
+            import werkstatt_blatt
+            try:
+                foto = werkstatt_blatt._jpeg(werkstatt_blatt._aus_adresse(str(request['foto'])))
+            except Exception as e:
+                print('papierkorb bild:', type(e).__name__, str(e)[:120], flush=True)
+        return h._send(200, PK.weg(P.clean(request.get('id'), 200, 'a project'), foto))
     match = PROJECT_PATH.fullmatch(path)
     if not match and path != '/projects':
         return h._send(404, {'error':'Unknown project route.'})
@@ -504,6 +673,9 @@ def route(h, url, secret, lan):
         token = scoped_token(secret, pid)
         if writing and not hmac.compare_digest(token.encode(), h.headers.get('X-Project-Token','').encode()):
             return h._send(403, {'error':'Reconnect this project and retry.','code':'stale_project_token'})
+        if action.startswith('vibe/') and pid != P.BOARD:          # renders, concept, stages, sliders, the 3D editor: werkstatt_http.py
+            import werkstatt_http
+            return werkstatt_http.route(h, db, pid, action[5:], post)
         if path == '/projects':
             # (13 Dec) the New project page sends no name: the placeholder until the brief agent names it; its token for the uploads that follow
             request = body(h)
@@ -574,7 +746,7 @@ def route(h, url, secret, lan):
                 if pid != P.BOARD and 'after' in query:
                     after = max(0, int(query['after'][0]))
                     current = db.execute('SELECT max(id) FROM cad_revision WHERE project=?', (pid,)).fetchone()[0] or 0
-                    changes = db.execute('SELECT id,message FROM cad_revision WHERE project=? AND id>? ORDER BY id',
+                    changes = db.execute('SELECT id,message,actor,created FROM cad_revision WHERE project=? AND id>? ORDER BY id',
                                          (pid,after)).fetchall()
                     return h._send(200, {'revision':current,
                                          'history':[dict(change) for change in changes]})
@@ -764,6 +936,9 @@ def route(h, url, secret, lan):
                 # (9 Dec) the typed questions too: their batches, deadlines and the ASSUMED values the owner can still answer
                 return h._send(200,{'questions':P.detail(db,pid)['questions'],'state':project_questions.listing(db,pid),'token':token})
             if action=='chat' and can_design:
+                if query.get('da'):          # (the user has the page open)
+                    import werkstatt_werkbank
+                    werkstatt_werkbank.schaut(pid)
                 messages=project_chat.history(db,pid)
                 if any(row['state'] in ('queued','pending') for row in messages):
                     project_queue.wake(pid)
@@ -782,7 +957,7 @@ def route(h, url, secret, lan):
                 ready=bool(design_available(db,pid) or result['entries'])
                 revision = db.execute('SELECT max(id) FROM cad_revision WHERE project=?',(pid,)).fetchone()[0]
                 result['modelPreview'] = P.preview_url(pid, revision) if can_design else None
-                result.update(canPair=not h._lan(),workspaceReady=ready,model=workspace(pid) if can_design else None)
+                result.update(canPair=not h._lan() and os.environ.get('VIBE_SERVER_MODE') != '1',workspaceReady=ready,model=workspace(pid) if can_design else None)
                 return h._send(200, result)
             if re.fullmatch(r'media/[0-9a-f]{20}', action):
                 return media(h, db, pid, action.split('/')[1], query.get('preview') == ['1'])
@@ -813,6 +988,9 @@ def route(h, url, secret, lan):
             if not isinstance(raw,str) or len(raw)>20000:raise ValueError('Enter up to 20000 characters.')
             attached=[item['id'] for item in message.get('attachments',[])]
             mid,_=project_chat.enqueue(db,pid,text,message.get('nonce'),provider,source_text=raw,attachments=attached)
+            if pid!=P.BOARD and message.get('stufe') in ('cad','fertigung'):          # the owner's stage for this message
+                import werkstatt_stufe
+                werkstatt_stufe.setze(pid,mid,message['stufe'])
             project_queue.release(pid)          # (15 Dec) the owner's own message: after a STOP the agent works again
             db.commit()
             state=db.execute('SELECT state FROM project_message WHERE project=? AND id=?',(pid,mid)).fetchone()[0]

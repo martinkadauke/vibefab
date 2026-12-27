@@ -59,12 +59,15 @@ PART_RE = re.compile(r'^[A-Za-z0-9_@-]{1,80}$'); SID_RE = re.compile(r'^[A-Za-z0
 def now_iso(): return datetime.datetime.now().astimezone().isoformat(timespec='seconds')
 
 
-PLAYBOOK_MODULES = ('fdm', 'wood', 'sheet_metal', 'mechanisms', 'electrical', 'folding_board')          # (9 Dec: docs/playbook/<name>.md)
+PLAYBOOK_MODULES = ('werkstatt', 'fdm', 'wood', 'sheet_metal', 'mechanisms', 'electrical', 'folding_board')          # (docs/playbook/<name>.md; vibeFab: werkstatt = the owner's own machines, always loaded)
 
 
 def playbook_module(name):
     """One domain module of the CAD playbook (docs/playbook/<name>.md)."""
     if name not in PLAYBOOK_MODULES: raise ValueError('a playbook module: %s' % ', '.join(PLAYBOOK_MODULES))
+    if name == 'werkstatt':          # (vibeFab: what stands in this owner's workshop is filled in, what is not there left out)
+        import werkstatt_koennen
+        return werkstatt_koennen.anleitung(os.path.join(REPO, 'docs', 'playbook', name + '.md'))
     with open(os.path.join(REPO, 'docs', 'playbook', name + '.md'), encoding='utf-8') as f:
         return f.read().strip()
 
@@ -480,11 +483,11 @@ def _devsave(d):
     os.chmod(tmp, 0o600); os.replace(tmp, DEVICES)
 
 
-def pair_code(short=False):
+def pair_code(short=False, ttl=PAIR_S):
     """a new pairing code: 128 random bits, one use, valid 30 minutes; only its hash is kept (the newest 10 pending). -> (code, expiry time).
     (13 Dec, the installable app) short=True: the same pairing also as 6 characters to type, for an app on a phone's home screen (it keeps its own
     cookies, apart from the browser's) -> (code, expiry time, the 6 characters); using either spends both"""
-    code = secrets.token_urlsafe(16); exp = round(time.time() + PAIR_S, 1); entry = dict(hash=_sha(code), exp=exp, t=round(time.time(), 1)); s = ''
+    code = secrets.token_urlsafe(16); exp = round(time.time() + ttl, 1); entry = dict(hash=_sha(code), exp=exp, t=round(time.time(), 1)); s = ''
     with _devlock():
         d = _devs()
         if short:

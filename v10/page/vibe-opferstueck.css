@@ -1,0 +1,24 @@
+/* vibe-opferstueck.css: a sacrificial piece (vibe-opferstueck.js) */
+.op-bild{display:grid;gap:10px}.op-auf{position:relative;display:block;width:100%;padding:12px;border:0;border-radius:18px;background:var(--soft,#f1f2f3);cursor:zoom-in}.op-svg{display:block;width:100%;height:auto;max-height:46dvh}
+.op-huelle{position:relative}.op-mitkopf{padding-top:66px}.op-spiel{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 13px;border-radius:22px;background:var(--vs-blau,#2f6de0);color:#fff;font-weight:500}.op-ort{flex:none;color:var(--muted,#6a6e74);font-size:14px;font-variant-numeric:tabular-nums}.op-spiel .vi{width:20px;height:20px}.op-lupe{position:absolute;right:14px;top:12px}.vb-wahl.op-3d{padding:0}
+.op-rechnet{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:18px;background:color-mix(in srgb,var(--bg,#fff) 72%,transparent)}.op-rechnet b{font-weight:500}.op-rechnet .vi{width:24px;height:24px}
+.op-gross{grid-template-rows:auto minmax(0,1fr)}.op-roll{overflow:auto;overscroll-behavior:contain;background:var(--soft,#f1f2f3)}.op-blatt{display:grid;align-items:center;min-height:100%;padding:12px;box-sizing:border-box;cursor:zoom-in}.op-blatt .op-svg,.op-blatt .vb-skizze{max-height:none}.op-blatt.nah{width:320%;cursor:zoom-out}
+
+.op-name{fill:#fff;font:800 11px/1 'Gabarito',system-ui,sans-serif;paint-order:stroke;stroke:#1c3f8a;stroke-width:3px;stroke-linejoin:round}.op-anlage .wk-z{border-top:0;padding:2px 0}.op-anlage .op-auf{padding:8px}
+
+.op-liegt{display:grid;gap:10px}.op-liegt .wk-licht:disabled{opacity:.6}
+
+/* the steps: what it is, how it stands, and one switch */
+.op-wege{gap:0}.op-wege>.wk-titel{padding-bottom:6px}.op-s{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 0;border-top:1px solid var(--line,#e8eaec)}.op-s>.vi{flex:none;width:22px;height:22px;color:var(--muted,#6a6e74)}.op-s>.op-gut,.op-gut{color:var(--wk-gut,#2e9e5b) !important}.op-s>.op-offen{color:var(--wk-warn,#b25a00)}.op-s.an>.vi{color:var(--vs-blau,#2f6de0) !important}
+.op-sch{display:grid;place-items:center;flex:none;width:58px;height:46px;margin-right:-6px;padding:0;border:0;background:none;cursor:pointer}.op-sch:disabled{opacity:.4}.op-sch[aria-checked=true] .wk-lsch{background:var(--vs-blau,#2f6de0)}.op-sch[aria-checked=true] .wk-lsch::after{transform:translateX(18px)}
+.op-k{display:grid;place-items:center;flex:none;width:46px;height:46px;padding:0;border:0;border-radius:13px;background:var(--soft,#f1f2f3);color:inherit;cursor:pointer}.op-k .vi{width:20px;height:20px}
+.op-mess{display:grid;gap:8px;padding:2px 0 12px}.op-mess .wk-gross{width:100%}.op-satz{padding:0 0 12px 34px}.vb-wahl.op-satz button{min-height:44px;padding:0 13px;border-color:var(--line,#d5d8db);color:inherit}.vb-wahl.op-satz .an{border-color:var(--vs-blau,#2f6de0);background:color-mix(in srgb,var(--vs-blau,#2f6de0) 13%,var(--bg,#fff))}.op-wege>.wk-hinweis{margin-top:8px}
+
+.op-sagen .vb-rede:empty{display:none}.op-sagen .wk-z{border-top:0;padding:0}
+.wk-karte.op-bett{display:flex;align-items:center;gap:10px;padding:4px 10px 4px 14px}.op-bett>.wk-z{flex:1;min-width:0;border-top:0}
+
+/* what an order is made of and what it lies on (vibe-aufbau.js) */
+.op-nein{color:#c8372d !important}.wk-karte.au-karte{gap:0;padding:4px 14px}.fj .wk-karte.au-karte>.wk-z,.fj .wk-karte.au-karte>.wk-z:first-child{min-height:62px;padding:9px 0}.au-r{display:flex;align-items:center;gap:8px;flex:none}.au-r .vi{width:20px;height:20px}.au-r .vi:last-child{color:var(--muted,#6a6e74);stroke-width:1.75}.au-stelle{fill:var(--vs-blau,#2f6de0);fill-opacity:.24;stroke:var(--vs-blau,#2f6de0)}
+.au-z{align-items:start !important}.au-z>.vb-zei,.au-z>.vi{margin-top:4px}.au-z .wk-zt>small{display:grid;gap:3px;margin-top:3px}.au-g{display:flex;align-items:flex-start;gap:7px}.au-g .vi{flex:none;width:16px;height:16px;margin-top:2px;color:var(--muted,#6a6e74)}
+.au-rechnet{display:flex;align-items:center;gap:10px;min-height:48px;color:var(--muted,#6a6e74)}.au-rechnet .vi{width:20px;height:20px}
+.op-suche{gap:12px}.op-suche p{margin:0}.op-suche .wk-reihe>*{flex:1 1 0}.op-suche .fj-halten{flex:1.6 1 0}.op-such{max-height:38dvh;border-radius:12px;background:var(--soft,#f1f2f3);cursor:pointer}.op-lagealt{display:grid;gap:8px}

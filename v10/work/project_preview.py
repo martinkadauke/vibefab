@@ -49,21 +49,24 @@ def render(db, pid, revision, output):
         faces = np.asarray(shape['f'], dtype=np.int64)
         part = doc['parts'].get(shape['id'], {})
         color = np.asarray(natural_color(part, style, board=pid == projects.BOARD or bool(part.get('source_id') and part.get('mat'))), dtype=float)
-        meshes.append((points, faces, np.clip(color[:3], 0, 1)*255))
+        color = np.clip(color[:3], 0, 1)*255
+        meshes.append((points, faces, color + 40*np.clip((87-color.max())/77, 0, 1)))          # (a black part gets a little light, or it is a blob without a shape)
     if not meshes:
         raise LookupError('This revision has no visible solids.')
     width, height = 720, 440
     lo = np.min([p.min(axis=0) for p, _, _ in meshes], axis=0)
     hi = np.max([p.max(axis=0) for p, _, _ in meshes], axis=0)
     scale = min((width-48)/max(1e-9, hi[0]-lo[0]), (height-40)/max(1e-9, hi[1]-lo[1]))
-    canvas = np.full((height, width, 3), 249, dtype=np.uint8)
-    depth = np.full((height, width), -np.inf)
-    owners = np.full((height, width), -1, dtype=np.int32)
+    # (no background of its own and smooth edges, cut to the model: a card shows through behind it, light by day and dark by night, instead of a light block on every card)
+    fine = 2
+    canvas = np.zeros((height*fine, width*fine, 3), dtype=np.uint8)
+    depth = np.full(canvas.shape[:2], -np.inf)
+    owners = np.full(canvas.shape[:2], -1, dtype=np.int32)
     for index, (points, faces, color) in enumerate(meshes):
-        screen = (points-(lo+hi)/2)*scale + [width/2, height/2, 0]
+        screen = (points-(lo+hi)/2)*scale*fine + [width*fine/2, height*fine/2, 0]
         paint(canvas, depth, owners, index, screen, faces, color)
-    image = Image.fromarray(canvas)
-    image.save(output, format='PNG', optimize=True)
+    image = Image.fromarray(np.dstack((canvas, np.where(owners < 0, 0, 255).astype(np.uint8)))).resize((width, height), Image.Resampling.LANCZOS)
+    image.crop(image.getchannel('A').getbbox()).save(output, format='PNG', optimize=True)
 
 
 if __name__ == '__main__':

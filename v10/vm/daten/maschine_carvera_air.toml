@@ -1,0 +1,36 @@
+# Makera Carvera Air – Fakten, die vibemill braucht. Quellen in regeln/regeln.toml (Bereiche M, S, H, N).
+name = "Makera Carvera Air"
+ip = "0.0.0.0"            # for information only, fixed address; upload takes IP and port from the broadcast discovery (N01, N03)
+firmware = "1.0.8"              # M09, Stand 2026-11-06
+verfahrweg_mm = [300.0, 200.0, 130.0]
+spindel_max = 13000
+drehzahl_tabelle_max = 12000    # M07
+vorschub_xy_max = 3000.0
+vorschub_z_max = 2000.0
+eilgang_min_z = 1.0             # M04
+freifahrhoehe = 5.0             # H04: therefore no clamps
+abstand_l_winkel_min = 8.0      # H05
+anker2_versatz = [88.5, 45.0]   # H05
+
+[bett]                           # H14 – Quelle: wiki.makera.com/en/Air/Manual/toolkit + …/Preparation, eu.makera.com Spoil Board
+material = "MDF („desktop density board“)"
+gewinde = "M5-Raster über die ganze Fläche"
+stiftloecher = "Ø 4 an Anker 1 (unten links) und Anker 2 (Mitte)"
+opferplatte_gleiche_loecher = true   # the 2 mm MDF spoilboards from the box have the same hole pattern
+rasterteilung_mm = "ungemessen"
+dicke_mm = "ungemessen"
+stiftloch_tiefe_mm = "ungemessen"
+
+[makera_studio]
+antast_versatz = [5.0, 5.0]     # S02: Antaststelle = Bahn-Minimum + Versatz
+origin_vorschlag = [3.0, 3.0]   # S04: Studio suggests 3/3, vibemill needs 0/0
+
+# Accessories that are neither cutter nor clamping device. Status as in daten/bestand.toml; change only on the owner's information.
+[zubehoer.taster_3d]
+name = "Makera 3D Wired Probe"
+status = "bestellt"
+anzahl = 1
+herkunft = "Makera EU"
+bestaetigt = false
+quelle = "Makera-EU-Bestellung („Makera 3D Wired Probe“, 1 Stück)"
+notiz = "Nur Air/Z1. Kantentaster und Lochmitte: Controller „Probe…“ → „3D Probe…“ → „Bore/Pocket“ (M480.9). Tastkugel laut Controller 2 mm (ungeprüft). Gedacht für den Nullpunkt der 2. Aufspannung (H08), z. B. bei einer Messingblende: Referenzloch Ø 10 im Abfallrand. Noch nicht geliefert"

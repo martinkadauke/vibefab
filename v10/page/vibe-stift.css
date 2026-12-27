@@ -1,0 +1,9 @@
+/* vibe-stift.js: circled on the model */
+.sf-svg{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}.sf-svg path{fill:none;stroke-linecap:round;stroke-linejoin:round}.sf-svg .u{stroke:#fff;stroke-width:7;opacity:.92}.sf-svg .o{stroke:#e8362a;stroke-width:3.6}
+.sf-svg.wartet .o{stroke-dasharray:12 9;animation:sf-lauf .8s linear infinite}@keyframes sf-lauf{to{stroke-dashoffset:-21}}
+.sf-blatt{position:absolute;inset:0;z-index:4;touch-action:none;cursor:crosshair}.sf-blatt[hidden],.sf-leiste[hidden]{display:none}
+.sf-leiste{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:2px;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:4px 5px 4px 15px;border-radius:15px;background:var(--bg,#fff);border:1px solid var(--line,#dcdfe2);font:500 14px/1.25 'JetBrains Mono',system-ui,sans-serif;color:var(--ink,#181b1c)}
+.sf-wer{min-width:0;padding-right:8px;overflow-wrap:anywhere}.sf-t{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:12px;background:none;color:inherit;cursor:pointer}.sf-t .vi{width:20px;height:20px}
+body.kb .sf-leiste{bottom:6px}.sf-kopf{display:flex;align-items:center;gap:2px;min-width:0}
+.sf-leiste.breit{position:static;transform:none;display:block;width:auto;max-width:none;padding:6px 10px 10px}.sf-leiste.breit[hidden]{display:none}.sf-leiste.breit .sf-wer{flex:1;padding-left:6px}
+body.sf-an #vibe-dock>:not(.sf-leiste),body.sf-da #vibe-dock>:not(.sf-leiste){display:none}

@@ -1,3 +1,9 @@
+vibeFab
+Copyright 2026 The vibeFab Authors
+
+vibeFab is a fork of Own Everything (https://github.com/makermate/own_everything) by makermate. Files that vibeFab changed or added carry its own name in their comments or begin with "vibe" or "werkstatt";
+the history of the repository shows every change.
+
 Own Everything
 Copyright 2026 The Own Everything Authors
 
@@ -51,3 +57,9 @@ The optional slicer (Settings > Workshop, v10/work/workshop_cura.py) downloads a
   CuraEngine from UltiMaker Cura 5.6.0 (AGPL-3.0). An image you publish carries the AGPL's duties.
 Vendor CAD fetched by v10/parts/fetch_vendor_parts.py (Motedis ALUBR20): the maker's terms; the STEP file is not redistributed here (the
   example's page and CAD history carry a mesh made from it: see above).
+vibeFab (this fork): the line icons in v10/page/vibe-icons.js come from Lucide (ISC, lucide.dev; parts of it from Feather, MIT); the font Roboto (SIL Open
+  Font License 1.1). The letters in v10/page/vibe-schriften.json: Liberation Sans and Serif Bold 1.07.4 (GPL v2 with the font exception), Pacifico (SIL Open Font License 1.1, vibe/schriften), Hershey Simplex (free). Filament data is fetched at run time from the Open Filament Database (MIT, openfilamentdatabase.org) and SpoolmanDB (MIT,
+  github.com/Donkie/SpoolmanDB). Markdown (BSD-3-Clause, v10/vm/markdown).
+The container (docker/Dockerfile) is built on your own computer and fetches from their makers, under their own terms: Bambu Studio (AGPL-3.0), Blender (GPL-3.0), whisper.cpp (MIT), Claude Code (Anthropic's commercial
+  terms), Chromium (BSD), FFmpeg (LGPL/GPL). On request it downloads Kelvin (trykelvin.app, its own licence), sherpa-onnx's build of NVIDIA Parakeet TDT 0.6b v3 (CC BY 4.0) and OpenAI Whisper large-v3-turbo (MIT).
+  An image of it that you publish carries those duties.

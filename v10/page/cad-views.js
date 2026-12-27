@@ -24,7 +24,7 @@ window.CADViews = (() => {
         directions[key]=d;
         const cell=document.createElement('i');cell.dataset.k=key;face.append(cell);cells.push(cell);
       }
-      const label=document.createElement('b');label.textContent=axes[axis][sign>0?0:1].toUpperCase();face.append(label);cube.append(face);
+      const label=document.createElement('b');label.textContent={right:'Rechts',left:'Links',top:'Oben',bottom:'Unten',front:'Vorne',back:'Hinten'}[axes[axis][sign>0?0:1].toLowerCase()]||axes[axis][sign>0?0:1];face.append(label);cube.append(face);
     }
     let drag=null,transform='',previous=null,orthoState=false,direction=[1,1,1];
     projection.onclick=()=>options.project(!orthoState);

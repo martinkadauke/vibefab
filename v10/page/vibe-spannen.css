@@ -1,0 +1,12 @@
+/* the clamping of a milled part (vibe-spannen.js) */
+.sph{display:grid;gap:6px;margin:0 0 14px}.sph[hidden],.sph.weg{display:none}
+.sph-z{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 12px 8px 0;border:0;border-radius:14px;background:var(--soft,#f4f5f6);color:var(--ink,var(--fg,#17191c));font:inherit;text-align:left}
+button.sph-z,.sph-wahl{cursor:pointer}.sph-z>.sph-i:first-child{flex:none;display:grid;place-items:center;width:40px;color:var(--muted,#6a6e74)}.sph-z>.sph-i:last-child{color:var(--muted,#6a6e74)}
+.sph-i{display:inline-grid;place-items:center;flex:none}.sph-i svg{width:19px;height:19px}
+.sph-t{flex:1;min-width:0;display:grid;gap:2px}.sph-t b{font-weight:500;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.sph-t small{color:var(--muted,#6a6e74);font-size:13px;line-height:1.3}
+.sph-r{flex:none;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted,#6a6e74)}.sph-r.gut,.sph-g.gut .sph-i{color:#1d8a4e}.sph-r.geht,.sph-g.geht .sph-i{color:#b86a00}.sph-r.schlecht,.sph-g.schlecht .sph-i{color:#c8372d}
+.sph-g{display:flex;align-items:flex-start;gap:7px;font-size:13px;line-height:1.35;color:var(--muted,#6a6e74)}.sph-g .sph-i svg{width:15px;height:15px;margin-top:1px}
+.sph-liste{display:grid;gap:8px}.sph-wahl{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1.5px solid var(--line,#dfe2e6);border-radius:14px;background:var(--bg,#fff);color:inherit;font:inherit;text-align:left}.sph-wahl[aria-pressed=true]{border-color:var(--vs-blau,#2f7de0)}.sph-wahl:disabled{opacity:.55;cursor:default}
+.sph-bild{display:block;width:100%;height:auto;max-height:46vh}.sph-bild.mini{flex:none;width:84px;height:62px;max-height:none}.sph-z>.sph-bild.mini{width:58px;height:44px;margin-left:10px}
+.sph-loch{fill:#0007}.sph-halter{fill:#5aa9e6aa;stroke:#1f5f96}.sph-stueck{fill:#f1d9a6d9;stroke:#7a5a25}.sph-schraube{fill:none;stroke:#0f2c46}.sph-schraube.fehlt{stroke:#c8372d}.sph-vorn{fill:var(--muted,#6a6e74)}
+.sph-orte{display:flex;gap:8px;align-items:flex-start;margin:10px 0 4px;font-size:14px;color:var(--muted,#6a6e74)}.sph-tun{margin:8px 0 0;padding-left:22px;display:grid;gap:8px;font-size:15px;line-height:1.4}

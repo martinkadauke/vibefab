@@ -256,7 +256,7 @@ def destination(data):
 
 def location(db, pid):
     workshop.schema(db)
-    version, saved = workshop.config(db, 'ship-to/'+pid, dict(country=W.LS.ship_to() if pid==projects.BOARD else '', subdivision='', postcode=''))          # (12 Dec: the example board's default delivery country is BOARD_SHIP_TO, local settings)
+    version, saved = workshop.config(db, 'ship-to/'+pid, dict(country=W.LS.ship_to(), subdivision='', postcode=''))          # (the example board's default delivery country is BOARD_SHIP_TO, local settings; vibeFab: every project's, so no project asks the owner where they live)
     return version, dict(buyerType='unspecified') | saved
 
 

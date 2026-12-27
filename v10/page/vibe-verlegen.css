@@ -1,0 +1,7 @@
+/* vibe-verlegen.css: the place of an order in its board (vibe-verlegen.js) */
+.vlg-bild{padding:6px;border-radius:18px;background:var(--soft,#f1f2f3);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.vlg-bild.zieht{cursor:grabbing}.vlg-svg{display:block;width:100%;height:auto;max-height:52dvh}
+.vlg-brett{fill:#c99f6b;stroke:#8a6237;stroke-width:.8}.vlg-loch{fill:var(--soft,#f1f2f3);stroke:#8a6237;stroke-width:.8}.vlg-schon{fill:#3b2412;fill-opacity:.42;stroke:#3b2412;stroke-width:.7}.vlg-alt{fill:none;stroke:#3b2412;stroke-opacity:.55;stroke-width:.7;stroke-dasharray:3 2.4}
+.vlg-teil path{fill:var(--vs-blau,#2f6de0);fill-opacity:.4;stroke:var(--vs-blau,#2f6de0);stroke-width:1.5}.vlg-teil.nein path{fill:#d03a30;stroke:#c8372d}
+.vlg-wo{display:flex;align-items:center;gap:9px;min-height:44px;margin:0}.vlg-wo .vi{flex:none;width:22px;height:22px}.vlg-wo b{font-weight:500}.vlg-wo small{margin-left:auto;color:var(--muted,#6a6e74);font-size:13.5px;text-align:right}
+.vlg-tasten{display:grid;gap:10px}.vlg-kreuz{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.vlg-pf{display:grid;place-items:center;min-height:50px;border:0;border-radius:14px;background:var(--soft,#f1f2f3);color:inherit;cursor:pointer;touch-action:manipulation}.vlg-pf .vi{width:22px;height:22px}
+@media(min-width:760px){.vlg-svg{max-height:60dvh}.vlg-tasten{grid-template-columns:auto 1fr;align-items:center}.vlg-kreuz{grid-template-columns:repeat(4,64px)}}

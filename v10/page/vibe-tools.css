@@ -1,0 +1,62 @@
+/* vibe-tools.css (vibeFab): the project's 🎨 Render and 💡 Bildprompt buttons and their dialogs, in the builder's look */
+.vt-btn{display:inline-grid;place-items:center;min-width:34px;height:30px;margin-left:6px;padding:0 8px;border:1px solid var(--line,#d6d8da);
+  border-radius:2px;background:var(--bg,#fff);font-size:15px;line-height:1;cursor:pointer;flex:none}
+.vt-btn:hover{border-color:var(--ink,#181b1c)}
+.vt-back{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:color-mix(in srgb,var(--ink,#181b1c) 35%,transparent);padding:12px}
+.vt-box{width:min(620px,100%);max-height:min(88vh,900px);overflow:auto;background:var(--bg,#fff);color:var(--ink,#181b1c);
+  border:1px solid var(--ink,#181b1c);border-radius:2px;padding:14px 16px;font:300 13px/1.45 'JetBrains Mono',ui-monospace,monospace}
+.vt-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.vt-head b{font:800 15px/1 'Gabarito',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.vt-x{border:0;background:none;font-size:18px;cursor:pointer;min-width:36px;min-height:36px;color:inherit}
+.vt-text{display:block;width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--line,#d6d8da);border-radius:2px;
+  background:var(--bg,#fff);color:inherit;font:300 16px/1.4 'JetBrains Mono',ui-monospace,monospace;resize:vertical}
+.vt-row{display:flex;align-items:center;gap:12px;margin:10px 0}
+.vt-go{min-height:40px;padding:0 16px;border:1px solid var(--ink,#181b1c);border-radius:2px;background:var(--ink,#181b1c);color:var(--bg,#fff);
+  font:500 13px 'JetBrains Mono',ui-monospace,monospace;cursor:pointer}
+.vt-go:disabled{opacity:.6;cursor:default}
+.vt-link{color:inherit}
+.vt-hint{color:var(--muted,#6a6e74);font-size:12px}
+.vt-list{display:grid;gap:12px}
+.vt-job{border-top:1px solid var(--line,#d6d8da);padding-top:8px}
+.vt-jtop{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.vt-err{color:#c0262d;font-size:12px;margin-top:4px;white-space:pre-wrap}
+.vt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:6px}
+.vt-grid img{width:100%;display:block;border:1px solid var(--line,#d6d8da)}
+.vt-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10000;background:var(--ink,#181b1c);color:var(--bg,#fff);
+  padding:10px 16px;border-radius:2px;font:500 13px 'JetBrains Mono',ui-monospace,monospace;transition:opacity .5s}
+.vt-toast.weg{opacity:0}
+/* stages: the concept's wish row, the chat's 💡/📐 switch, the 🎚 sliders over the 3D view */
+.vt-prim{background:#2f6fe0;border-color:#2f6fe0}
+.vt-in{flex:1;min-width:0;min-height:40px;box-sizing:border-box;padding:0 10px;border:1px solid var(--line,#d6d8da);border-radius:2px;
+  background:var(--bg,#fff);color:inherit;font:300 16px 'JetBrains Mono',ui-monospace,monospace}
+.vt-mic{min-width:40px;min-height:40px;border:1px solid var(--line,#d6d8da);border-radius:2px;background:var(--bg,#fff);font-size:17px;cursor:pointer}
+.vt-mic.rec{background:#e0322b;border-color:#e0322b;animation:vtpulse 1s infinite}
+@keyframes vtpulse{50%{opacity:.6}}
+.vt-wait{opacity:.55;pointer-events:none}
+/* 📎 the concept's attachments */
+.vt-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}.vt-chips[hidden]{display:none}
+.vt-chip{display:inline-flex;align-items:center;max-width:100%;padding-left:8px;border:1px solid var(--line,#d6d8da);border-radius:2px;font-size:12px}
+.vt-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.vt-chip button{border:0;background:none;cursor:pointer;min-width:32px;min-height:32px;color:inherit}
+.vt-box.vt-drop{outline:2px dashed #2f6fe0;outline-offset:-6px}
+.vt-row label{display:flex;align-items:center;gap:6px}
+.vt-hist{margin-top:8px}.vt-hist summary{cursor:pointer;color:var(--muted,#6a6e74)}
+.vt-vrow{display:flex;gap:6px;align-items:baseline}.vt-vrow span{flex:1}
+#vibe-dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:6;display:flex;
+  flex-direction:column;gap:8px;pointer-events:none}
+#vibe-dock>*{pointer-events:auto}
+.vr-box{background:color-mix(in srgb,var(--bg,#fff) 94%,transparent);border:1px solid var(--line,#d6d8da);border-radius:2px;padding:6px 10px;
+  font:300 13px/1.3 'JetBrains Mono',ui-monospace,monospace;color:var(--ink,#181b1c);box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.vr-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.vr-head b{font-weight:500}
+.vr-row{display:grid;grid-template-columns:auto 1fr 5.5em;align-items:center;gap:10px;min-height:36px}
+.vr-row input{width:100%;accent-color:#2f6fe0}.vr-val{text-align:right;font-weight:500}.vr-lab{color:var(--muted,#6a6e74)}
+.vr-more{border:0;background:none;color:#2f6fe0;font:500 12px 'JetBrains Mono',ui-monospace,monospace;cursor:pointer;padding:4px 0;min-height:30px}
+.vr-row[hidden]{display:none}
+.vr-box .vr-row.vr-wahl{grid-template-columns:minmax(0,auto) minmax(0,1fr)}.vr-seg{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.vr-seg button{min-height:44px;padding:0 13px;border:1px solid var(--line,#d6d8da);border-radius:10px;background:none;color:inherit;font:400 13px/1.2 'JetBrains Mono',ui-monospace,monospace;cursor:pointer}.vr-seg button[aria-pressed=true]{border-color:#2f6fe0;background:#2f6fe0;color:#fff}
+/* a fold always shows that it is one */
+.vt-hist>summary::after{content:'';flex:none;display:inline-block;width:7px;height:7px;margin:0 4px 3px auto;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);opacity:.7}.vt-hist[open]>summary::after{margin-bottom:-3px;transform:rotate(225deg)}
+.vt-prompt{display:grid;gap:8px;margin-top:14px}.vt-prompt>h3{margin:0;font:500 15px/1.3 'JetBrains Mono',system-ui,sans-serif}
+/* the microphone while it listens: as much ring as the user is loud; while the last words come it turns (vibe-tools.js, mikro) */
+.vt-mic.rec,.vs-mic.rec,.vg-rund.rec,.st-w.rec,.np-mic.rec,.ib.rec{background:#e0322b !important;color:#fff !important;border-color:#e0322b !important;animation:none !important;opacity:1;box-shadow:0 0 0 calc(3px + var(--laut,0)*11px) rgb(224 50 43/.22);transition:box-shadow .12s}
+.vt-mic.schreibt,.vs-mic.schreibt,.vg-rund.schreibt,.st-w.schreibt,.np-mic.schreibt,.ib.schreibt{animation:vtpulse .7s infinite;pointer-events:none}

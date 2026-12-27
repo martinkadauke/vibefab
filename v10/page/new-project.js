@@ -32,8 +32,10 @@
     '<button type="button" class="np-shutter" aria-label="Take a photo. Hold to record a video"><i></i></button>' +
     '<label class="np-shutter np-native"><i></i><input type="file" accept="image/*" capture="environment" aria-label="Take a photo"></label>' +
     '<label class="np-video" title="Record a video">' + svg('video') + '<input type="file" accept="video/*" capture="environment" aria-label="Record a video"></label></div></div>' +
-    '<form class="np-compose" novalidate><ul class="np-files" hidden></ul><div class="np-row">' +
+    '<form class="np-compose" novalidate><ul class="np-files" hidden></ul><ul class="np-files np-links" hidden></ul><div class="np-row">' +
     '<label class="ib np-attach">' + svg('clip') + '<input type="file" multiple aria-label="Attach files"></label>' +
+    '<button type="button" class="ib np-mic" aria-label="Sprechen" title="Sprechen" hidden>🎤</button>' +
+    '<input type="file" class="np-audio" accept="audio/*" capture hidden>' +
     '<textarea class="np-text" rows="1" maxlength="20000" placeholder="Say what you need" aria-label="Say what you need"></textarea>' +
     '<button type="submit" class="ib np-send" aria-label="Send">' + svg('send') + '</button></div>' +
     '<progress class="np-progress" max="100" hidden></progress><p class="np-status" role="status"></p></form>';
@@ -43,10 +45,13 @@
   const form = $('.np-compose'), text = $('.np-text'), list = $('.np-files'), bar = $('.np-progress'), status = $('.np-status'), clock = $('.np-rec b');
 
   let state = '', base = '', stream = null, recorder = null, started = 0, tick = 0, hold = 0, pressed = false, main = null, extras = [], made = null, busy = false, origin = null, pushed = false;
+  const mic = $('.np-mic'), audio = $('.np-audio'), linkList = $('.np-links');
+  let vibe = false, voice = null, writing = 0;
   const outside = () => [document.querySelector('header.bar'), document.querySelector('main')].filter(Boolean);
   const live = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
   const fine = () => matchMedia('(pointer: fine)').matches;
-  const kindOf = f => /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|heic|heif|avif)$/i.test(f.name) ? 'image' : /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name) ? 'video' : 'file';
+  const kindOf = f => /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|heic|heif|avif)$/i.test(f.name) ? 'image' : /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name) ? 'video' :
+    /^audio\//.test(f.type) || /\.(m4a|mp3|wav|ogg|oga|opus|aac|amr|flac|weba)$/i.test(f.name) ? 'audio' : 'file';
   const stamp = what => { const d = new Date(), p = n => String(n).padStart(2, '0'); return what + '-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); };
   const say = words => { status.textContent = words || ''; };
   function set(next) {
@@ -58,7 +63,10 @@
   // ---- open and close ----
   async function open(o = {}) {
     if (!root.hidden) return;
-    origin = o.origin || document.activeElement; reset(); root.hidden = false; fit();
+    origin = o.origin || document.activeElement; reset(); root.hidden = false;
+    // the field is always there: type, paste, 🎤 speak, links and any file (dropped, pasted or attached)
+    vibe = !!window.VIBE_KONZEPT_ZUERST; root.classList.toggle('vibe', vibe); mic.hidden = !vibe;
+    if (vibe) { text.maxLength = 60000; text.placeholder = 'Beschreib es: tippen, einfügen, 🎤 sprechen, Link'; checkVoice(); }
     for (const n of outside()) n.inert = true;
     history.pushState({ newProject: 1 }, ''); pushed = true;          // (a phone's own back closes it)
     if (!live()) { set(base = 'fallback'); $('.np-native input').focus(); return; }
@@ -69,7 +77,7 @@
     else { set('ask'); allow.focus(); }
   }
   function close() {
-    finishRecording(); stop(); reset(); root.hidden = true; pushed = false;
+    finishRecording(); stop(); quiet(); reset(); root.hidden = true; pushed = false;
     for (const n of outside()) n.inert = false;
     if (origin?.isConnected) origin.focus();
   }
@@ -79,9 +87,6 @@
   addEventListener('pageshow', e => { if (e.persisted && !root.hidden) { pushed = false; close(); } });
   back.onclick = () => { if (busy) return; if (state === 'review') discard(); else leave(); };
   root.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); back.click(); } });
-  const vv = window.visualViewport;          // (a phone's keyboard: the page fits what stays visible, the composer above the keys)
-  function fit() { if (root.hidden || !vv) return; root.style.top = vv.offsetTop + 'px'; root.style.height = vv.height + 'px'; }
-  vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
 
   // ---- the camera ----
   async function camera() {
@@ -172,9 +177,10 @@
     }));
     list.hidden = !extras.length;
   }
-  function picked(input) {
-    const chosen = [...input.files]; input.value = '';
-    if (!chosen.length) return;
+  function picked(input) { const chosen = [...input.files]; input.value = ''; take(chosen); }
+  function take(chosen) {
+    if (vibe) { for (const f of chosen.filter(f => kindOf(f) === 'audio')) transcribe(f); chosen = chosen.filter(f => kindOf(f) !== 'audio'); }          // (a voice memo becomes words)
+    if (!chosen.length || state === 'recording') return;
     if (state === 'review') { extras.push(...chosen); files(); return; }
     const first = Math.max(0, chosen.findIndex(f => kindOf(f) !== 'file'));          // (the first picture or video shows large; the rest are attachments)
     extras = chosen.filter((_, i) => i !== first); files(); review(chosen[first]);
@@ -182,9 +188,56 @@
   for (const input of root.querySelectorAll('input[type=file]')) input.addEventListener('change', () => picked(input));
   function drop() { if (main) URL.revokeObjectURL(main.url); main = null; shot.replaceChildren(); }
   function discard() { drop(); extras = []; files(); text.value = ''; size(); say(''); made = null; set(base || 'live'); if (state === 'live') shutter.focus(); }
-  function reset() { drop(); extras = []; files(); made = null; busy = false; root.classList.remove('busy'); text.value = ''; size(); say(''); bar.hidden = true; }
+  function reset() { drop(); extras = []; files(); made = null; busy = false; root.classList.remove('busy'); text.value = ''; size(); say(''); bar.hidden = true; showLinks(); }
   function size() { text.style.height = ''; text.style.height = Math.min(text.scrollHeight + 2, innerHeight * 0.3) + 'px'; }
   text.addEventListener('input', size);
+
+  // ---- 🎤 speaking (the speech server writes it down), 🔗 links as context, any file dropped or pasted
+  const LINK = /https?:\/\/[^\s<>"'`]+/gi;
+  const links = () => [...new Set((text.value.match(LINK) || []).map(u => u.replace(/[.,;:!?)\]}»“”']+$/, '')))].slice(0, 5);
+  function showLinks() {
+    const L = vibe ? links() : [];
+    linkList.replaceChildren(...L.map(u => { const li = el('li'); li.append(el('span', '', '🔗 ' + u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 50))); return li; }));
+    linkList.hidden = !L.length;
+  }
+  text.addEventListener('input', showLinks);
+  async function transcribe(blob) {
+    writing++; mic.disabled = true; say('🎤 schreibe mit …');
+    try {
+      const r = await fetch('/projects/diktat', { method: 'POST', headers: { 'X-Project-Token': token, 'Content-Type': 'application/octet-stream' }, body: blob });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(d.error || 'Nicht verstanden.');
+      if (d.text) { text.value = (text.value.trim() ? text.value.replace(/\s*$/, '\n') : '') + d.text; size(); showLinks(); }
+      say(d.warnung || (d.text ? '' : '🎤 nichts verstanden'));
+    } catch (e) { say('⚠️ ' + e.message); }
+    finally { writing--; mic.disabled = writing > 0; }
+  }
+  function quiet() { if (voice) { voice.ondataavailable = null; voice.onstop = null; try { voice.stop(); } catch { /* stopped */ } voice.done(); } }
+  async function speak() {
+    if (voice) { voice.stop(); return; }
+    if (window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {          // (https: right here in the page)
+      let s;
+      try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { say('🎤 Mikrofon nicht erlaubt'); return; }
+      const parts = [], t0 = Date.now(), rec = new MediaRecorder(s);
+      rec.done = () => { clearInterval(rec.tick); s.getTracks().forEach(t => t.stop()); mic.classList.remove('rec'); voice = null; };
+      rec.tick = setInterval(() => { const x = Math.floor((Date.now() - t0) / 1000); say('🎤 ' + Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0') + ' · tippen = fertig'); if (x >= 1800) rec.stop(); }, 500);
+      rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+      rec.onstop = () => { rec.done(); if (parts.length && !root.hidden) transcribe(new Blob(parts, { type: rec.mimeType })); else say(''); };
+      voice = rec; mic.classList.add('rec'); rec.start(1000); return;
+    }
+    if (!fine()) { audio.click(); return; }          // (http on a phone or tablet: its own recorder app; the recording becomes words)
+    text.focus(); say(/Windows/.test(navigator.userAgent) ? '🎤 Win + H zum Diktieren (Mikro im Browser erst mit https)' : '🎤 Diktat der Tastatur nutzen (Mikro im Browser erst mit https)');
+  }
+  mic.onclick = e => {          // the one microphone of the whole app, vibe-tools.js; the way above is for a page without it
+    if (!window.VibeMikro) { speak(); return; } window.VibeMikro(mic, text, '/projects/diktat', () => token, () => { size(); showLinks(); }); mic.onclick(e);
+  };
+  async function checkVoice() {          // (the Mac Studio's speech service: a warning before the first 🎤 when it is away)
+    try { const d = await (await fetch('/projects/diktat', { cache: 'no-store' })).json(); if (d.warnung && !status.textContent) say(d.warnung); } catch { /* offline: the 🎤 says it */ }
+  }
+  root.addEventListener('dragover', e => { if (!vibe || !e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); root.classList.add('drop'); });
+  root.addEventListener('dragleave', e => { if (!root.contains(e.relatedTarget)) root.classList.remove('drop'); });
+  root.addEventListener('drop', e => { root.classList.remove('drop'); if (!vibe || !e.dataTransfer?.files?.length) return; e.preventDefault(); take([...e.dataTransfer.files]); });
+  text.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (vibe && f.length) { e.preventDefault(); take(f); } });
   text.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && fine()) { e.preventDefault(); form.requestSubmit(); } });
 
   // ---- Send: the project, its inputs, the brief's preparation, then the project ----
@@ -207,6 +260,8 @@
     e.preventDefault();
     if (busy) return;
     const all = [main?.file, ...extras].filter(Boolean), words = text.value.trim();
+    if (voice) { voice.stop(); say('🎤 erst mitschreiben lassen, dann senden'); return; }
+    if (writing) { say('🎤 schreibt noch mit …'); return; }
     if (!all.length && !words) return;
     const big = all.find(f => f.size > 1024 ** 3);
     if (big) { say(big.name + ' is over 1 GiB.'); return; }
@@ -215,13 +270,20 @@
       if (!made) made = { ...(await post('/projects', {}, token)), sent: new Set(), noted: false };          // (no name: the brief agent names it)
       const path = '/p/' + made.id + '/';
       for (const f of all) if (!made.sent.has(f)) { await upload(path, f, (made.sent.size + 1) + '/' + all.length); made.sent.add(f); }
-      if (words && !made.noted) { await post(path + 'notes', { text: words }, made.token); made.noted = true; }
+      if (words && !made.noted) { for (let i = 0; i < words.length; i += 20000) await post(path + 'notes', { text: words.slice(i, i + 20000) }, made.token); made.noted = true; }
+      // links read as notes, the files into the project's folder (the agent reads any format there)
+      if (vibe && !made.context) {
+        const L = links();
+        if (L.length) say('🔗 lese ' + (L.length > 1 ? L.length + ' Links' : 'den Link') + ' …');
+        await post(path + 'vibe/kontext', { links: L }, made.token).catch(() => {});
+        made.context = true;
+      }
       const record = await (await fetch(path + 'brief/record', { cache: 'no-store' })).json();
       if (record.version) await post(path + 'brief/prepare', { version: record.version }, made.token).catch(() => {});          // (else the brief pop-up starts it)
-      // (13 Dec: Send starts the design at once and opens the 3D view, with the agent's expected finish time and its questions in the chat) the
-      // agent's first turn is queued at once (it waits for the brief, then designs); the project opens on its 3D view with the chat
-      if (!made.started) { await post(path + 'chat', { text: START, nonce: 'start-' + made.id, attachments: [] }, made.token); made.started = true; }
-      say('Opening…'); location.replace(path + '#ws=design');
+      // Send starts the design at once and opens the 3D view, with the agent's expected finish time and its questions in the chat. The agent's first turn is queued at once (it waits for the brief, then designs); the project opens on its 3D view with the chat.
+      // Concept first: no agent turn yet; the project opens with its 💡 concept prompt made from the owner's words
+      if (!made.started && !window.VIBE_KONZEPT_ZUERST) { await post(path + 'chat', { text: START, nonce: 'start-' + made.id, attachments: [] }, made.token); made.started = true; }
+      say('Opening…'); location.replace(path + (window.VIBE_KONZEPT_ZUERST ? '#ws=design&vibe=konzept' : '#ws=design'));
     } catch (err) { say(err.message); busy = false; root.classList.remove('busy'); bar.hidden = true; }
   });
 

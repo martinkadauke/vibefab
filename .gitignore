@@ -49,3 +49,10 @@ config.env
 *.jpeg.json
 *.webp.json
 *.svg.json
+
+# your own installation (docker-compose.yml)
+/data/
+/data-rechner/
+/files/
+# your own scripts, addresses and notes: a repository of its own, if you like
+/privat/

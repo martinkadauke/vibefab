@@ -1,0 +1,41 @@
+/* vibe-dateien.css: what lies on the machines (vibe-dateien.js). The frame is the music page's (.mu), the cards are the workshop's */
+.vd .mu-leib{gap:12px}.vd-wort{flex:none;min-height:44px;padding:0 10px;border:0;border-radius:12px;background:none;color:var(--vs-blau,#2f6de0) !important;font:500 15px/1.2 'JetBrains Mono',system-ui,sans-serif}
+.vd small{font-size:13.5px}.vd .gut{color:var(--wk-gut)}.vd .an>.vi,.vd small .an{color:var(--vs-blau,#2f6de0)}
+
+/* how much lies there */
+.vd-oben{display:flex;align-items:center;gap:10px}.vd-oben>div{flex:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}.vd-oben b{font:800 24px/1.2 'Gabarito',system-ui,sans-serif}.vd-gel{text-align:right}
+.vd-bar{display:flex;gap:2px;height:14px;border-radius:7px;background:var(--soft,#f1f2f3);overflow:hidden}.vd-bar i{display:block;height:100%}.vd-offen{background:var(--vs-blau,#2f6de0)}.vd-kann{background:var(--wk-gut,#1f9d55)}.vd-rest{background:color-mix(in srgb,var(--muted,#6a6e74) 45%,var(--bg,#fff))}
+.vd-leg{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--muted,#6a6e74);font-size:14px}.vd-leg>span{display:inline-flex;align-items:center;gap:7px}.vd-leg i{flex:none;width:11px;height:11px;border-radius:50%}.vd-platz .wk-reihe{margin-top:2px}
+.vd-aus{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:var(--soft,#f1f2f3);border-color:transparent}.vd-aus>.vi{width:22px;height:22px;color:var(--muted,#6a6e74)}.vd-aus b{flex:1;font-weight:500}.vd-aus .wk-gross{flex:none}
+.vd-einzeln .wk-balken{height:6px;margin:5px 0 3px}.vd-pz{flex:none;font-weight:500;font-variant-numeric:tabular-nums}.wk-zt small .wk-balken{flex-basis:100%;height:5px;margin:3px 0 1px}.vd-worauf{margin:0;font-weight:500}.vd-worauf+.wk-hin{margin-top:-4px}.vd-hochk .wk-titel small{margin-left:auto}
+.vd-zeile{display:flex;align-items:center;gap:12px}.vd-zeile>.vi{width:22px;height:22px;color:var(--vs-blau,#2f6de0)}
+
+/* search and order */
+.vd-leiste{display:flex;gap:8px}.vd-suche{flex:1;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:14px;background:var(--soft,#f1f2f3)}.vd-suche .vi{width:18px;height:18px;color:var(--muted,#6a6e74)}.vd-suche input{flex:1;height:46px;padding:0;border:0;outline:0;background:none;color:inherit;font:300 16px 'JetBrains Mono',system-ui,sans-serif}.vd-suche input:focus-visible{outline:0}.vd-suche:focus-within{box-shadow:inset 0 0 0 2px var(--vs-blau,#2f6de0)}
+.vd-sort{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-width:112px;height:46px;padding:0 14px;border:0;border-radius:14px;background:var(--soft,#f1f2f3);font:500 15px/1.2 'JetBrains Mono',system-ui,sans-serif}.vd-sort .vi{width:17px;height:17px;color:var(--muted,#6a6e74)}
+
+/* a piece with its files. A long press picks, so nothing here is text to mark */
+.vd-gruppen{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));align-items:start;gap:10px}
+.vd-g{gap:0;padding:0;overflow:hidden}.vd-g>summary{display:flex;align-items:center;gap:12px;min-height:82px;padding:8px 0 8px 9px;list-style:none;cursor:pointer}.vd-g>summary::-webkit-details-marker{display:none}.vd-g summary,.vd-f{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.vd-gb,.vd-fb{display:grid;place-items:center;flex:none;width:80px;height:60px;border-radius:12px;background:var(--soft,#f1f2f3);overflow:hidden}.vd-fb{width:56px;height:42px;border-radius:9px}.vd-gb .vi,.vd-fb .vi{width:24px;height:24px;color:var(--muted,#9aa0a6)}.vd-fb .vi{width:19px;height:19px}
+.vd-g>summary b{font-size:15.5px;line-height:1.3}.vd-pfeil{display:grid;place-items:center;align-self:stretch;flex:none;width:44px}.vd-pfeil .vi{width:20px;height:20px;color:var(--muted,#6a6e74);transition:transform .15s}.vd-g[open]>summary .vd-pfeil .vi{transform:rotate(180deg)}
+.vd-lage{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#181b1c)}.vd-lage .vi{width:15px;height:15px;color:var(--muted,#6a6e74)}.vd-lage.gut .vi{color:var(--wk-gut)}.vd-lage.an .vi{color:var(--vs-blau,#2f6de0)}.vd-lage.warn,.vd-lage.warn .vi{color:var(--wk-warn) !important}
+.vd-l{padding:0 9px 4px}.vd-f{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 0;border:0;border-top:1px solid var(--line,#e8eaec);background:none;text-align:left;font:300 15px/1.35 'JetBrains Mono',system-ui,sans-serif}.vd-f .wk-zt{gap:2px}.vd-f .wk-zt small{gap:2px 10px}.vd-roh{font-size:13px !important;opacity:.85}
+.vd-l>.wk-z:first-child{border-top:1px solid var(--line,#e8eaec)}.vd-l>.wk-gross{width:100%;margin:6px 0 8px}
+
+/* picking several */
+.vd-fz{display:flex;align-items:center;border-top:1px solid var(--line,#e8eaec)}.vd-fz>.vd-f{flex:1;min-width:0;border-top:0}.vd-fz[hidden]{display:none}.vd-vor{display:grid;place-items:center;flex:none;width:46px;height:46px;padding:0;border:0;border-radius:13px;background:none;color:var(--muted,#6a6e74);cursor:pointer}.vd-vor .vi{width:21px;height:21px}.vd-vor:disabled{opacity:.35}.waehlt .vd-vor{display:none}
+.vd-ha{display:none;place-items:center;flex:none;width:26px;height:26px;border:2px solid var(--muted,#9aa0a6);border-radius:50%}.vd-ha .vi{display:none;width:16px;height:16px;stroke-width:3;color:#fff}.waehlt .vd-ha{display:grid}.waehlt .vd-f.fest .vd-ha{visibility:hidden}
+.vd-g.ganz>summary .vd-ha,.vd-f.ganz .vd-ha,.vd-g.teil>summary .vd-ha{border-color:var(--vs-blau,#2f6de0);background:var(--vs-blau,#2f6de0)}.vd-g.ganz>summary .vd-ha .vi,.vd-f.ganz .vd-ha .vi{display:block}.vd-g.teil>summary .vd-ha::after{content:'';width:12px;height:3px;border-radius:2px;background:#fff}
+.vd-g.ganz,.vd-g.teil{border-color:var(--vs-blau,#2f6de0)}.vd-f.ganz{background:var(--wk-an)}.vd-l:has(.vd-f.ganz) .vd-f{margin:0 -9px;padding-left:9px;padding-right:9px;width:calc(100% + 18px)}
+.vd-fuss{display:flex;gap:8px;flex:none;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line,#e0e2e4);background:var(--bg,#fff)}.vd-fuss .wk-gross{padding:0 12px}
+
+/* sheets: the question, one file, bringing something there */
+.vd-frage{display:grid;gap:10px;padding-bottom:14px}.vd-was>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line,#e8eaec)}.vd-was>div:first-child{border-top:0}.vd-was span{overflow-wrap:anywhere}.vd-was small{flex:none}
+.vd-note{display:flex;align-items:center;gap:10px;font-size:15px}.vd-note .vi{width:20px;height:20px;color:var(--muted,#6a6e74)}.vd-note.warn .vi{color:inherit}.vd-frage .wk-schalter{padding:0}
+.vd-fakten{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:4px 0 14px}.vd-fakten dt{color:var(--muted,#6a6e74)}.vd-fakten dd{margin:0;overflow-wrap:anywhere}.vd-tun{display:grid;gap:8px}.vd-tun .wk-gross{flex:none}
+.vd-dazu{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.vd-hoch{margin-right:0;background:var(--soft,#f1f2f3) !important}.vd-hoch .vi{color:var(--ink,#181b1c)}.vd-dazu .da .vi{color:var(--wk-gut)}.vd-paket .wk-reihe{margin:4px 0 8px}
+
+/* the card in the tab */
+.vd-karte{width:100%;text-align:left;font:300 15px/1.4 'JetBrains Mono',system-ui,sans-serif}.vd-karte:hover{border-color:var(--muted,#9aa0a6)}.vd-karte .wk-titel b{flex:1;font:800 18px/1.25 'Gabarito',system-ui,sans-serif}.vd-kz{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:14px !important}.vd-kz .vi{width:16px;height:16px}
+@media(min-width:700px){.vd .mu-leib{padding:16px 20px 28px}.vd-fuss{justify-content:flex-end}.vd-platz .wk-reihe .wk-gross{flex:none}}

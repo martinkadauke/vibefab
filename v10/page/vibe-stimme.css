@@ -1,0 +1,6 @@
+/* vibe-stimme.css: the button that reads aloud (vibe-stimme.js). Only where the device has a German voice of its own */
+.st-k{display:none}html.stimme .st-k{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:12px;background:none;color:var(--muted,#6a6e74);font:500 14px/1.2 'JetBrains Mono',system-ui,sans-serif;cursor:pointer}
+.st-k .vi{width:20px;height:20px}html.stimme .st-k.an{color:var(--vs-blau,#2f6de0)}
+html.stimme .st-k.fj-link{padding:0 14px;background:var(--soft,#f1f2f3);color:inherit}html.stimme .st-k.fj-link.an{color:var(--vs-blau,#2f6de0)}
+.cm2.co>header{display:flex;align-items:center;gap:6px}.cm2.co>header .st-k{margin:-12px -10px -10px auto}
+html.stimme .st-k.vp-pille{min-width:48px;padding:0 12px;color:inherit}html.stimme .st-k.vp-pille.an{color:var(--vs-blau,#2f6de0)}

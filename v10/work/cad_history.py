@@ -11,6 +11,7 @@ import re
 import subprocess
 import tempfile
 import sys
+import threading
 import time
 import zlib
 
@@ -391,15 +392,32 @@ def cad_python():
     return interpreter
 
 
+VORAB=threading.local()          # .d = {built_key of a resolved component: its mesh}, set by whoever built them just before (werkstatt_mcp, cad_batch); .neu: a dict that takes in what is built meanwhile
+
+
+def built_key(component):
+    return hashlib.sha256(encode(component)).hexdigest()
+
+
 def kernel(job, *, surface_clearance=False, cut_topology=False):
+    # (a save holds the one write lock of all projects. A thread that brings twenty parts at once builds them before it asks for the lock; here they are only looked up)
+    before=getattr(VORAB,'d',None)
+    if before and not surface_clearance and not cut_topology:
+        found={k:before.get(built_key(c)) for k,c in job.items()}
+        if all(found.values()):return {k:copy.deepcopy(v) for k,v in found.items()}
     args=[cad_python(),str(Path(__file__).with_name('feature_cad.py'))]
     if surface_clearance:args.append('--surface-clearance')
     if cut_topology:args.append('--cut-topology')
-    proc=subprocess.run(args,input=encode(job),
-                        stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=240)
+    import werkstatt_rechenbuch as RB          # (every model that is built stands under "Rechnen" while it is)
+    with RB.mit('CAD-Modell',str(next(iter(job.values())).get('name') or '') if len(job)==1 else '%d Teile'%len(job)):
+        proc=subprocess.run(args,input=encode(job),
+                            stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=240)
     if proc.returncode:
         raise ValueError('CAD rebuild stopped. '+proc.stderr.decode(errors='replace').strip().split('\n')[-1][:350])
-    return json.loads(proc.stdout)
+    out=json.loads(proc.stdout)
+    if getattr(VORAB,'neu',None) is not None and not surface_clearance and not cut_topology:
+        VORAB.neu.update({built_key(c):copy.deepcopy(out[k]) for k,c in job.items() if k in out})
+    return out
 
 
 PURCHASE_REQUIRED={'manufacturer','mpn','catalog'}
@@ -442,8 +460,41 @@ def validate_order_source(source, before):
         except OSError as exc:raise ValueError('The public shop domain could not be resolved. Check the URL.') from exc
 
 
+# (agents kept asking for these with the words anyone would use, got "Unknown feature edit" and wrote the whole part anew)
+EDITS={'change':'change','replace':'change','feature':'change','source':'change','script':'change','remove':'remove','delete':'remove'}
+EDIT_KINDS=('One feature of a saved component: {"kind":"parameter","feature":"<id>","field":"<name>","value":..} one number; {"kind":"change","feature":"<id>","args":{..only what changes..},"source":"..",..} its arguments, script or other '
+            'fields, the rest stays; {"kind":"remove","feature":"<id>"}; {"kind":"append","feature":{..a whole new feature..}}; {"kind":"tip","tip":n}. The component itself: specification, role, supplier, freeze, unfreeze. '
+            'Several features at once, or their order: send definition {"features":[..all of them..]} instead of edit.')
+
+
+def feature_edit(features, tip, what, edit):
+    """one feature changed or taken out -> the definition to save"""
+    f=edit.get('feature');fid=f.get('id') if isinstance(f,dict) else f
+    i=next((i for i,q in enumerate(features) if q['id']==fid),None)
+    if i is None:raise ValueError('There is no feature '+repr(fid)+' in this component. It has: '+', '.join(q['id'] for q in features)+'.')
+    if what=='remove':
+        if tip!=len(features):raise ValueError('Restore the end of the feature tree before removing a feature.')
+        if len(features)==1:raise ValueError('This is the only feature of the component. Remove the component instead.')
+        features.pop(i)
+        return {'features':features,'tip':len(features)}
+    new={k:v for k,v in (f if isinstance(f,dict) else edit).items() if k not in ('kind','feature','id')}
+    if not new:raise ValueError('Say what changes in '+repr(fid)+': args, source or another field of the feature.')
+    merged={**features[i],**new}
+    if isinstance(new.get('args'),dict) and isinstance(features[i].get('args'),dict):
+        merged['args']={k:v for k,v in {**features[i]['args'],**new['args']}.items() if v is not None}          # (null takes an argument away)
+    features[i]={k:v for k,v in merged.items() if v is not None}
+    return {'features':features}
+
+
+def completed(m, before):
+    """an edit that names neither material nor process adds to the specification there is; a field set to null goes. (Otherwise an agent writing down one new field wiped material, process and notes of the part)"""
+    if not isinstance(m,dict):return m
+    if before and not {'material','process'}&set(m):m={**before,**m}
+    return {k:v for k,v in m.items() if v is not None}
+
+
 def validate_manufacturing(m, before=None):
-    if not isinstance(m,dict) or set(m)-{'material','process','tolerance','finish','color','notes','provenance','hold','owner','purchase','supplier','print','orderSource'}:
+    if not isinstance(m,dict) or set(m)-{'material','process','tolerance','finish','color','notes','provenance','hold','owner','purchase','supplier','print','orderSource','lagen','guss'}:
         raise ValueError('Unknown drawing specification.')
     for name,value in m.items():
         if name=='color':
@@ -459,6 +510,11 @@ def validate_manufacturing(m, before=None):
             if value['face'] not in ('-Z','+Z','-Y','+Y','-X','+X') or value['preset'] not in PRESETS:
                 raise ValueError('Select a component-local print face (+/-X/Y/Z) and Standard, Fine detail or Functional.')
             P.clean(value['reason'],320,'a short reason for the print orientation and preset')
+        elif name=='guss':          # (a poured inlay: which pour it is, werkstatt_einlage)
+            if type(value) is not int or not 1<=value<=9:raise ValueError('manufacturing.guss is the number of the pour, 1 to 9.')
+        elif name=='lagen':          # (one sheet milled in several positions: the components that show how it lies each time, in the order they are milled)
+            if not isinstance(value,list) or not 2<=len(value)<=4 or not all(isinstance(k,str) and 0<len(k)<=80 for k in value) or len(set(value))<len(value):
+                raise ValueError('manufacturing.lagen lists the component IDs of the sheet, one per position (2 to 4), in the order they are milled.')
         elif name=='orderSource':
             validate_order_source(value,(before or {}).get(name))
         elif name=='purchase':
@@ -651,6 +707,7 @@ def commit(db,pid,payload,actor):
                 raise ValueError('A supplier edit can update the shop, public order source, notes, provenance and hold. Preserve the fabrication requirements when changing shops.')
             spec={**(old.get('manufacturing') or {}), **spec}
             if spec.get('orderSource') is None:spec.pop('orderSource',None)
+        spec=completed(spec,old.get('manufacturing'))
         validate_manufacturing(spec,old.get('manufacturing'))
         if old.get('manufacturing')==spec:raise ValueError('The manufacturing specification is unchanged.')
         prior=copy.deepcopy(old)
@@ -695,7 +752,9 @@ def commit(db,pid,payload,actor):
             payload=dict(payload,definition={'features':features,'tip':len(features)})
         elif edit['kind']=='tip':
             payload=dict(payload,definition={'tip':edit['tip']})
-        else:raise ValueError('Unknown feature edit.')
+        elif EDITS.get(edit['kind']) in ('change','remove'):
+            payload=dict(payload,definition=feature_edit(features,old['tip'],EDITS[edit['kind']],edit))
+        else:raise ValueError('Unknown edit.kind '+repr(edit['kind'])+'. '+EDIT_KINDS)
     inputs=payload['definition']
     allowed={'name','features','tip','placement','mates','manufacturing','loads','instanceOf','role'}
     if not isinstance(inputs,dict):raise ValueError('definition needs a component object.')
@@ -726,7 +785,9 @@ def commit(db,pid,payload,actor):
                 for x in point:
                     scalar(x)
                     if anchor=='boundsPoint' and not 0<=x<=1:raise ValueError('Bounds fractions must be between zero and one.')
-    if 'manufacturing' in inputs:validate_manufacturing(inputs['manufacturing'],(old or {}).get('manufacturing'))
+    if 'manufacturing' in inputs:
+        inputs={**inputs,'manufacturing':completed(inputs['manufacturing'],(old or {}).get('manufacturing'))}
+        validate_manufacturing(inputs['manufacturing'],(old or {}).get('manufacturing'))
     c=copy.deepcopy(old or dict(id=key,policy='parametric',mates=[],moves=[],frame=IDENTITY))
     c.update(inputs)
     if 'instanceOf' in c:

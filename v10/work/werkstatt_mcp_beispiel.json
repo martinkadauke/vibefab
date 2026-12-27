@@ -1,0 +1,54 @@
+{
+ "nachricht": "Kasten und Grundplatte",
+ "teile": [
+  {
+   "id": "grundplatte",
+   "name": "Grundplatte",
+   "masse": {
+    "anzahl_x": 3,
+    "anzahl_y": 2,
+    "ecken": 1
+   },
+   "material": "PLA",
+   "weg": "druck",
+   "farbe": "#4a4f55",
+   "druck": "-Z",
+   "warum": "liegt flach, ohne Stützen",
+   "skript": "# Gridfinity-Grundplatte: in jedes Feld passt ein Fuß, unten offen\n# regler: anzahl_x = Breite | 1..6 | 1 | × 42 mm\n# regler: anzahl_y = Tiefe | 1..5 | 1 | × 42 mm\n# regler: ecken = Schraubenlöcher in den Kreuzungen | ja/nein\nRASTER = 42.0\n\n\ndef scheibe(z, breite, r):\n    return cq.Sketch().rect(breite, breite).vertices().fillet(r).moved(cq.Location(cq.Vector(0, 0, z)))\n\n\nplatte = cq.Workplane('XY').rect(anzahl_x * RASTER, anzahl_y * RASTER).extrude(4.65).edges('|Z').fillet(4)\nmulde = cq.Workplane('XY').placeSketch(scheibe(0, 36.3, 1.15), scheibe(0.7, 37.7, 1.85), scheibe(2.5, 37.7, 1.85), scheibe(4.65, 41.6, 3.8)).loft(ruled=True, combine=False).val()\nfelder = [((i - (anzahl_x - 1) / 2) * RASTER, (j - (anzahl_y - 1) / 2) * RASTER) for i in range(anzahl_x) for j in range(anzahl_y)]\nplatte = platte.cut(cq.Workplane('XY').pushPoints(felder).eachpoint(lambda ort: mulde.moved(ort)))\nif ecken and anzahl_x > 1 and anzahl_y > 1:\n    kreuze = [((i - anzahl_x / 2) * RASTER, (j - anzahl_y / 2) * RASTER) for i in range(1, anzahl_x) for j in range(1, anzahl_y)]\n    platte = platte.cut(cq.Workplane('XY').pushPoints(kreuze).circle(1.7).extrude(4.65))\nresult = platte\n"
+  },
+  {
+   "id": "kasten",
+   "name": "Kasten",
+   "masse": {
+    "anzahl_x": 2,
+    "anzahl_y": 1,
+    "hoehe": 6,
+    "faecher_x": 2,
+    "faecher_y": 1,
+    "wand": 1.2,
+    "lippe": 1,
+    "etikett": 1,
+    "mulde": 1,
+    "boden": 0
+   },
+   "material": "PLA",
+   "weg": "druck",
+   "farbe": "#2f6de0",
+   "druck": "-Z",
+   "warum": "steht auf den Füßen, ohne Stützen",
+   "lage": {
+    "ort": [
+     -21,
+     21,
+     0.1
+    ],
+    "drehung": [
+     0,
+     0,
+     0
+    ]
+   },
+   "skript": "# Gridfinity-Kasten nach den veröffentlichten Maßen: Raster 42 mm, Höheneinheit 7 mm, Fuß 0,8 / 1,8 / 2,15 mm, Stapelrand 0,7 / 1,8 / 1,9 mm\n# regler: anzahl_x = Breite | 1..6 | 1 | × 42 mm\n# regler: anzahl_y = Tiefe | 1..5 | 1 | × 42 mm\n# regler: hoehe = Höhe | 2..12 | 1 | × 7 mm\n# regler: faecher_x = Fächer nebeneinander | 1..8 | 1\n# regler: faecher_y = Fächer hintereinander | 1..6 | 1\n# regler: wand = Wandstärke | 0,8..2,4 | 0,1 | mm\n# regler: lippe = Stapelrand | ja/nein\n# regler: etikett = Fläche für Etikett | ja/nein\n# regler: mulde = Schräge zum Rausholen | ja/nein\n# regler: boden = Boden | 0: glatt, 1: Magnete, 2: Magnete und M3\nRASTER, LUFT, EINHEIT, RUND, GRUND = 42.0, 0.5, 7.0, 3.75, 6.2          # GRUND: so hoch liegt der Boden innen\nL, B, H = anzahl_x * RASTER - LUFT, anzahl_y * RASTER - LUFT, hoehe * EINHEIT\n\n\ndef lagig(stufen, l, b, r):\n    \"\"\"ein Körper aus Scheiben: [(z, Einzug)], dazwischen gerade Flanken\"\"\"\n    s = [cq.Sketch().rect(l - 2 * e, b - 2 * e).vertices().fillet(max(r - e, 0.4)).moved(cq.Location(cq.Vector(0, 0, z))) for z, e in stufen]\n    return cq.Workplane('XY').placeSketch(*s).loft(ruled=True, combine=False)\n\n\n# der Körper: ein Block, darunter je Feld ein Fuß\nfuss = lagig([(0, 2.95), (0.8, 2.15), (2.6, 2.15), (4.75, 0)], RASTER - LUFT, RASTER - LUFT, RUND).val()\nfelder = [((i - (anzahl_x - 1) / 2) * RASTER, (j - (anzahl_y - 1) / 2) * RASTER) for i in range(anzahl_x) for j in range(anzahl_y)]\noben = H + 4.1 if lippe else H\nblock = cq.Workplane('XY').workplane(offset=4.75).rect(L, B).extrude(oben - 4.75).edges('|Z').fillet(RUND)\nblock = block.union(cq.Workplane('XY').pushPoints(felder).eachpoint(lambda ort: fuss.moved(ort)))\n\n# die Fächer: so viele, wie gewünscht sind und noch 8 mm breit werden\nSTEG = 1.2\nrand = H - (2.6 - wand) if lippe else H          # bis hier gehen die Fächer, darüber öffnet sich der Stapelrand\nnx, ny = max(1, min(faecher_x, int((L - 2 * wand + STEG) // (8 + STEG)))), max(1, min(faecher_y, int((B - 2 * wand + STEG) // (8 + STEG))))\nfl, fb = (L - 2 * wand - (nx - 1) * STEG) / nx, (B - 2 * wand - (ny - 1) * STEG) / ny\norte = [(-L / 2 + wand + fl / 2 + i * (fl + STEG), -B / 2 + wand + fb / 2 + j * (fb + STEG)) for i in range(nx) for j in range(ny)]\nfach = cq.Workplane('XY').workplane(offset=GRUND).rect(fl, fb).extrude(rand - GRUND).edges('|Z').fillet(min(RUND - wand, fl / 2 - 0.1, fb / 2 - 0.1))\nif mulde:          # vorn unten rund, damit der Finger alles herausschiebt\n    r = min(12.0, fb * 0.45, (rand - GRUND) * 0.6)\n    q = r * (1 - math.sqrt(0.5))\n    fach = fach.cut(cq.Workplane('YZ').workplane(offset=-fl).moveTo(-fb / 2 - 1, GRUND - 1).lineTo(-fb / 2 + r, GRUND - 1).lineTo(-fb / 2 + r, GRUND)\n                    .threePointArc((-fb / 2 + q, GRUND + q), (-fb / 2, GRUND + r)).lineTo(-fb / 2 - 1, GRUND + r).close().extrude(2 * fl))\nif etikett:          # hinten oben eine Fläche, darunter 45 Grad: druckt ohne Stützen\n    t = min(12.0, fb * 0.45, rand - GRUND - 4)\n    if t >= 4:\n        fach = fach.cut(cq.Workplane('YZ').workplane(offset=-fl).polyline([(fb / 2 + 1, rand + 1), (fb / 2 - t, rand + 1), (fb / 2 - t, rand - 1.2), (fb / 2 + 1, rand - 2.2 - t)]).close().extrude(2 * fl))\nfach = fach.val()\nblock = block.cut(cq.Workplane('XY').pushPoints(orte).eachpoint(lambda ort: fach.moved(ort)))\nif lippe:\n    block = block.cut(lagig([(rand, wand), (H, 2.6), (H + 0.7, 1.9), (H + 2.5, 1.9), (H + 4.1, 0.3)], L, B, RUND))\n\n# unten: Taschen für Magnete 6 × 2 mm, darin Löcher für M3\nif boden:\n    loecher = [(x + a, y + b) for x, y in felder for a in (-13, 13) for b in (-13, 13)]\n    block = block.cut(cq.Workplane('XY').pushPoints(loecher).circle(3.25).extrude(2.4))\n    if boden == 2:\n        block = block.cut(cq.Workplane('XY').pushPoints(loecher).circle(1.5).extrude(5.4))\nresult = block\n"
+  }
+ ]
+}

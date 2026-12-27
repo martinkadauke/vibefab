@@ -147,85 +147,15 @@ function answeredTable(rows){
   }
   wrap.append(t);
 }
-// ---- DEVICES (13 Dec) at the right of the projects page: the paired devices (serve.py GET /api/devices), each with when it was last seen and Remove
-// (asks first: POST /api/devices/revoke); on this Mac the pairing code as a QR to connect another device (POST /api/devices/pair: one use, 30 minutes;
-// a new one before it ends and once a device used it). The dashboard's Settings, DEVICES pairs the same way. Calls with the dashboard's token
-// (<meta name="board-token">, this page only).
-const boardToken=document.querySelector('meta[name="board-token"]')?.content||'';
-let devices=null,devicesBusy=false,pairLink=null,pairBusy=false,pairRetry=0,deviceRows='',pressing=false;
-const ago=t=>{const s=Math.max(0,Date.now()/1000-(+t||0));return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':Math.floor(s/86400)+(s<172800?' day ago':' days ago');};
-const hhmm=t=>{const d=new Date(t*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
-function deviceError(message){byId('device-error').textContent=message;byId('device-error').hidden=!message;}
-async function boardPost(path,data){
-  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':boardToken},body:JSON.stringify(data)});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(result.error||'Request failed. Please try again.');
-  return result;
-}
-function deviceList(){
-  if(pressing)return;          // (a press on Remove is never drawn over: the list is drawn when it ends)
-  const rows=(devices.devices||[]).map(d=>[d.id,d.name,(d.id===devices.me?'This device · ':'')+'Seen '+ago(d.seen||d.t)]),signature=JSON.stringify(rows);
-  if(signature===deviceRows)return;
-  deviceRows=signature;
-  if(!rows.length){byId('device-list').replaceChildren(element('li','No devices connected yet.','device-none'));return;}
-  byId('device-list').replaceChildren(...rows.map(([id,name,seen])=>{
-    const row=element('li'),text=element('div'),remove=element('button','Remove','btn');row.dataset.device=id;
-    text.append(element('strong',name),element('small',seen));
-    remove.type='button';remove.setAttribute('aria-label','Remove '+name);remove.onclick=()=>removeDevice(id,name,remove);
-    row.append(text,remove);return row;
-  }));
-}
-async function removeDevice(id,name,origin){
-  const self=id===devices?.me;
-  if(!await BoardDialogs.confirm('Remove '+name+'?',{detail:'It will no longer open your projects. To connect it again, scan a new code.',ok:'Remove',origin}))return;
-  try{devices=await boardPost('/api/devices/revoke',{id});deviceError('');}
-  catch(err){deviceError(err.message);return;}
-  if(self){location.reload();return;}          // (this device removed itself: it is not paired any more)
-  showDevices();
-}
-async function makePairing(){
-  if(pairBusy||Date.now()<pairRetry)return;
-  pairBusy=true;
-  try{
-    const reply=await boardPost('/api/devices/pair',{}),code=qrSVG(reply.links[0]);
-    if(!code)throw new Error('The code could not be drawn.');
-    pairLink=reply;byId('qr').innerHTML=code;byId('pair-exp').textContent='One use, until '+hhmm(reply.exp)+'.';deviceError('');
-    // (13 Dec, the installable app) the same pairing as 6 characters to type: an app on a phone's home screen keeps its own cookies, so it pairs on its
-    // 'Not paired' page with this code (one use with the QR's link, the same expiry); the line on how to install shows with it
-    byId('pair-code').textContent=reply.short?reply.short.slice(0,3)+' '+reply.short.slice(3):'';byId('pair-short').hidden=byId('install-line').hidden=!reply.short;
-  }catch(err){
-    pairLink=null;pairRetry=Date.now()+30000;byId('qr').replaceChildren(icon('phone'));byId('pair-exp').textContent='';byId('pair-code').textContent='';byId('pair-short').hidden=byId('install-line').hidden=true;deviceError(err.message);
-  }finally{pairBusy=false;}
-}
-function showDevices(){
-  if(!devices)return;
-  deviceList();
-  byId('pairing').hidden=!devices.mac;byId('wifi-off').hidden=!!devices.lan?.on;          // (only this Mac makes a code)
-}
-async function loadDevices(){
-  if(devicesBusy)return;
-  devicesBusy=true;
-  try{
-    const response=await fetch('/api/devices',{cache:'no-store'}),data=await response.json();
-    if(!response.ok)throw new Error(data.error||'The devices could not be read.');
-    const known=new Set((devices?.devices||[]).map(d=>d.id)),joined=!!devices&&data.devices.some(d=>!known.has(d.id));
-    devices=data;showDevices();
-    if(data.mac&&(!pairLink||pairLink.exp*1000<Date.now()+60000||joined))await makePairing();
-  }finally{devicesBusy=false;}
-}
-// (13 Dec) Settings open from the projects page too, with the devices in them: the gear beside the light/dark switch opens the builder's Settings
-// (settings.js), with this page's DEVICES as its Devices tab: while that tab is open the DEVICES block (its list, its QR) is shown there, and it
-// goes back to its place when Settings closes. On a phone the page has no DEVICES block of its own (projects.css): Settings is where they are.
+// the DEVICES block is gone: at home a device needs no pairing, and away from home it is let in after it was opened at home once (serve.py: _heimnetz, /heim)
+// Settings open from the projects page too, with the devices in them: the gear beside the light/dark switch opens the builder's Settings (settings.js)
 function settingsHere(){
-  const SET=window.BoardSettings,gear=byId('psetb'),home=byId('devices'),title=byId('devices-title');
+  const SET=window.BoardSettings,gear=byId('psetb');
   if(!SET||!gear)return;
   SET.theme={get:()=>document.documentElement.dataset.theme==='dark'?'dark':'light',
     set:t=>{applyProjectTheme(t==='dark');try{localStorage.setItem('folding-board-theme',t);}catch{}}};
-  let moved=null;
-  SET.tab('devices',{label:'Devices',order:60,mount:panel=>{moved=[...home.children].filter(n=>n!==title);panel.append(...moved);}});
   document.addEventListener('board-settings-open',e=>{
     gear.setAttribute('aria-pressed',String(e.detail.open));
-    if(!e.detail.open&&moved){home.append(...moved);moved=null;}
   });
   gear.hidden=false;gear.addEventListener('click',()=>SET.open('',{origin:gear}));
 }
@@ -275,13 +205,12 @@ function showBrief(entries,model){
 }
 async function refresh(){
   const ticket=++sequence;
-  if(scope==='library')loadDevices().catch(err=>deviceError(err.message));          // (the devices beside the list: neither waits for the other)
   const data=await request(scope==='library'?'/projects/list':base+'detail');
   if(ticket!==sequence)return;
-  if(scope==='library'){libraryCards(data);return;}
+  if(scope==='library'){(window.VibeStart?VibeStart.malen:libraryCards)(data);return;}
   const briefNote=data.entries.filter(entry=>entry.kind==='note').at(-1);
   data.references=data.entries.filter(entry=>entry!==briefNote);
-  projectData=data;document.dispatchEvent(new CustomEvent('project-ready',{detail:{ready:data.workspaceReady}}));document.title=data.name+' · Own Everything';byId('title').textContent=data.name;
+  projectData=data;document.dispatchEvent(new CustomEvent('project-ready',{detail:{ready:data.workspaceReady}}));document.title=data.name+' · vibeFab';byId('title').textContent=data.name;
   byId('model').hidden=!data.model;if(data.model)byId('model').href=data.model;
   showBrief(data.entries,data.model);reconcile(byId('entries'),data.references,reference);projectSection();
 }
@@ -343,10 +272,8 @@ async function start(){
     // an old link to a place on the board ('/#ws=...') that '/' brought here: that place, on the board
     if(location.hash && !/^#settings=/.test(location.hash)){location.replace(projectURL('folding-board')+location.hash);return;}
     byId('library').hidden=false;
-    byId('device-list').addEventListener('pointerdown',()=>{pressing=true;});
-    for(const end of ['pointerup','pointercancel'])addEventListener(end,()=>{if(pressing){pressing=false;setTimeout(showDevices);}},true);          // (after its click)
     // (13 Dec) New project opens the capture page at once, which asks for the camera (new-project.js); the agent names the project from what is sent
-    byId('new').addEventListener('click',()=>window.NewProject.open({origin:byId('new')}));
+    byId('new').addEventListener('click',()=>document.getElementById('st-text')?.focus());
     // (11 Dec evening) Settings at its Workshop tab (settings.js), the one place of the workshop's settings, over this page; the focus comes back here
     const settings=byId('workshop-settings');
     action(settings,'click',()=>{window.BoardSettings.open('workshop',{origin:settings});});
