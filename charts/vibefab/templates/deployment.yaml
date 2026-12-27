@@ -1,0 +1,196 @@
+{{- $secret := include "vibefab.claudeSecret" . -}}
+{{- $publicHost := include "vibefab.publicHost" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "vibefab.fullname" . }}
+  labels:
+    {{- include "vibefab.labels" . | nindent 4 }}
+spec:
+  # one vibeFab per data folder: the old pod stops before the new one starts
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "vibefab.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "vibefab.selectorLabels" . | nindent 8 }}
+      annotations:
+        {{- if and $secret (not .Values.claude.existingSecret) }}
+        checksum/claude: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # like "init: true" in docker-compose.yml: something else is process 1, takes up the programs vibeFab leaves behind and
+      # lets vibeFab stop when the pod stops
+      shareProcessNamespace: true
+      enableServiceLinks: false
+      {{- if .Values.hostNetwork }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if $secret }}
+      initContainers:
+        # Claude's keys as files of puid:pgid in /geheim (memory only, mode 400), the way docker/start.sh reads them
+        - name: keys
+          image: {{ include "vibefab.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              install -d -m 700 -o {{ .Values.puid }} -g {{ .Values.pgid }} /geheim
+              for f in /run/vibefab-claude/*; do
+                [ -f "$f" ] || continue
+                install -m 400 -o {{ .Values.puid }} -g {{ .Values.pgid }} "$f" "/geheim/${f##*/}"
+              done
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: claude
+              mountPath: /run/vibefab-claude
+              readOnly: true
+            - name: geheim
+              mountPath: /geheim
+      {{- end }}
+      containers:
+        - name: vibefab
+          image: {{ include "vibefab.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            - name: VIBE_PORT
+              value: {{ .Values.port | quote }}
+            - name: TZ
+              value: {{ .Values.timezone | quote }}
+            - name: PUID
+              value: {{ .Values.puid | quote }}
+            - name: PGID
+              value: {{ .Values.pgid | quote }}
+            {{- with .Values.umask }}
+            - name: UMASK
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.language }}
+            - name: VIBE_LANG
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.ownerName }}
+            - name: BOARD_OWNER_NAME
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.shipTo }}
+            - name: BOARD_SHIP_TO
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with $publicHost }}
+            - name: VIBE_PUBLIC_HOST
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.proxyIPs }}
+            - name: VIBE_PROXY_IPS
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.homeNetworks }}
+            - name: VIBE_HEIMNETZE
+              value: {{ . | quote }}
+            {{- end }}
+            - name: VIBE_HEIMNETZ_OHNE_KOPPELN
+              value: {{ ternary "1" "0" .Values.homeWithoutPairing | quote }}
+            {{- with .Values.lanAddress }}
+            - name: BOARD_LAN_ADDRESS
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.port }}
+              protocol: TCP
+          # the image's own HEALTHCHECK: the server answers on its loopback address
+          startupProbe:
+            exec:
+              command: ["sh", "-c", "curl -fsS -m 8 http://127.0.0.1:$VIBE_PORT/api/server > /dev/null"]
+            periodSeconds: 10
+            timeoutSeconds: 10
+            # (the first start gives every file in /data to puid:pgid: with many projects this takes a while)
+            failureThreshold: 60
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "curl -fsS -m 8 http://127.0.0.1:$VIBE_PORT/api/server > /dev/null"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "curl -fsS -m 8 http://127.0.0.1:$VIBE_PORT/api/server > /dev/null"]
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: files
+              mountPath: /mnt/documents
+            - name: shm
+              mountPath: /dev/shm
+            {{- if $secret }}
+            - name: geheim
+              mountPath: /geheim
+            {{- end }}
+      volumes:
+        {{- range $key, $p := dict "data" .Values.persistence.data "files" .Values.persistence.files }}
+        - name: {{ $key }}
+          {{- if not $p.enabled }}
+          emptyDir: {}
+          {{- else }}
+          persistentVolumeClaim:
+            claimName: {{ $p.existingClaim | default (printf "%s-%s" (include "vibefab.fullname" $) $key) }}
+          {{- end }}
+        {{- end }}
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.shmSize }}
+        {{- if $secret }}
+        - name: claude
+          secret:
+            secretName: {{ $secret }}
+            defaultMode: 0400
+        - name: geheim
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

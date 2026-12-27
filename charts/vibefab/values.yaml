@@ -1,0 +1,103 @@
+# vibeFab on Kubernetes. README.md next to this file says how to build the image and how phones get in.
+
+# There is no public image: you build it yourself from docker/Dockerfile and push it to a registry your cluster can pull from
+# (the Dockerfile says why). x86-64 only.
+image:
+  repository: ""          # required, for example registry.example.com/vibefab
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# The port vibeFab listens on, in the pod and on the Service. The home network's way in (README.md) sends a phone to this port,
+# so the Service uses the same one.
+port: 8765
+
+# The settings of docker-compose.yml and the README's table. Empty: vibeFab's own default.
+timezone: Europe/Berlin
+puid: 1000          # the user the files belong to
+pgid: 1000
+umask: ""
+language: ""          # VIBE_LANG: de or en
+ownerName: ""          # BOARD_OWNER_NAME
+shipTo: ""          # BOARD_SHIP_TO: two letters, for example DE or US
+
+# The https name of the Ingress (VIBE_PUBLIC_HOST). Empty: ingress.host when the Ingress is on.
+publicHost: ""
+# The proxy's addresses (VIBE_PROXY_IPS), comma separated. Only for the device list: the proxy's X-Real-IP shows there.
+proxyIPs: ""
+# Which addresses count as home (VIBE_HEIMNETZE), comma separated. vibeFab's default counts all private nets as home, 10.0.0.0/8 too,
+# and in most clusters that holds every pod. Name your own networks here, for example 192.168.1.0/24.
+homeNetworks: ""
+# true: a device at home gets in without pairing (VIBE_HEIMNETZ_OHNE_KOPPELN 1, vibeFab's default). false: it pairs as well.
+homeWithoutPairing: true
+# The address a phone at home reaches vibeFab under directly (BOARD_LAN_ADDRESS): the Service's LoadBalancer address, or the
+# node's address with hostNetwork. Empty: the pod's own address, which a phone cannot reach.
+lanAddress: ""
+
+# true: the pod uses the node's network, as docker-compose.yml does. Only then vibeFab hears printers and the mill call out, and
+# only those on the node's own network. Without it, machines are entered by their address.
+hostNetwork: false
+
+# Claude: an API key, or the token of a subscription (claude setup-token). Both can be left empty: then you sign in on the page.
+# The keys go into the container as files in /geheim, readable by vibeFab only, never by its sealed box.
+claude:
+  existingSecret: ""          # a Secret with the keys anthropic_api_key and/or claude_code_oauth_token
+  apiKey: ""
+  oauthToken: ""
+
+extraEnv: []
+
+persistence:
+  # /data: projects, settings, keys. Kept when the release is uninstalled.
+  data:
+    enabled: true          # false: an emptyDir, gone with the pod (tests only)
+    existingClaim: ""
+    storageClass: ""
+    accessMode: ReadWriteOnce
+    size: 20Gi
+  # /mnt/documents: what you take into your hands (print files, milling jobs, drawings). An existing claim can be a network share.
+  files:
+    enabled: true
+    existingClaim: ""
+    storageClass: ""
+    accessMode: ReadWriteOnce
+    size: 10Gi
+
+# shm_size in docker-compose.yml: Chromium and Blender need it
+shmSize: 512Mi
+
+service:
+  # LoadBalancer with externalTrafficPolicy Local: phones at home reach vibeFab directly, under their own address (README.md)
+  type: ClusterIP
+  externalTrafficPolicy: ""
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""          # for example vibefab.example.com
+  tls: []          # vibeFab behind a proxy expects https: [{secretName: vibefab-tls, hosts: [vibefab.example.com]}]
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 2Gi
+  limits:
+    memory: 16Gi          # the README asks for 8 GB, 16 GB for large parts and photos
+
+# The container starts as root for a moment (docker/start.sh), gives the folders to puid:pgid and then gives its rights away.
+# Do not set runAsUser or runAsNonRoot here.
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+securityContext: {}
+
+nodeSelector:
+  kubernetes.io/arch: amd64
+tolerations: []
+affinity: {}
+podAnnotations: {}

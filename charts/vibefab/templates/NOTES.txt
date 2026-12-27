@@ -1,0 +1,23 @@
+vibeFab is starting. The first start can take a few minutes:
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "vibefab.fullname" . }}
+
+{{- if .Values.lanAddress }}
+
+At home, open http://{{ .Values.lanAddress }}:{{ .Values.port }}/
+{{- else if .Values.hostNetwork }}
+
+At home, open http://<the node's address>:{{ .Values.port }}/
+{{- else }}
+
+To try it from this computer:
+  kubectl -n {{ .Release.Namespace }} port-forward service/{{ include "vibefab.fullname" . }} {{ .Values.port }}
+  then open http://localhost:{{ .Values.port }}/
+{{- end }}
+{{- with (include "vibefab.publicHost" .) }}
+
+From anywhere, once a device has been at home: https://{{ . }}/
+{{- end }}
+{{- if not .Values.homeNetworks }}
+
+homeNetworks is empty: every private address counts as home, the cluster's own pods too. Name your own networks there.
+{{- end }}
