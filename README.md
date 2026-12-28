@@ -91,6 +91,10 @@ docker compose down          # remove the container; "down -v" also deletes your
 - **A mill can hurt you and break things.** vibeFab checks every file before it goes to the machine, but it cannot see your workpiece. Nothing moves unless you press start, and you stay at the machine with a hand at the emergency stop. Use it at your own risk; there is no warranty.
 - **Home network only.** Whoever is in your home network can use vibeFab. Do not forward its port to the internet. From outside use a VPN, or a reverse proxy with https; then set `VIBE_PUBLIC_HOST` to its name and `VIBE_PROXY_IPS` to the proxy's address, and devices are paired once.
   `VIBE_HEIMNETZ_OHNE_KOPPELN: 0` asks for pairing at home as well; `VIBE_HEIMNETZE` narrows down what counts as home.
+- **Your own login.** With a login of your own for the home (OpenID Connect: Authelia, Authentik, Keycloak and the like), a device pairs itself by
+  signing in there, from anywhere, through the https name. Set `VIBE_OIDC_ISSUER`, `VIBE_OIDC_CLIENT_ID` and `VIBE_OIDC_ALLOWED` (who may: e-mail
+  addresses, user names, `group:<name>`), and put the client secret into `/geheim/oidc_client_secret`. The login sends the browser back to
+  `https://<VIBE_PUBLIC_HOST>/oidc/callback`.
 - **Keys** stay in the container's volume, readable only for vibeFab, and never appear on a page.
 - **Foreign code** (Kelvin, and what the agent writes to look into your files) runs in a sealed box: a user of its own, no network, no keys, no way to your other projects.
 
@@ -105,6 +109,7 @@ Environment variables in [docker-compose.yml](docker-compose.yml), all optional:
 | `TZ`, `PUID`, `PGID`, `UMASK` | time zone; whom the files belong to and with which rights |
 | `VIBE_PORT` | another port than 8765 |
 | `VIBE_PUBLIC_HOST`, `VIBE_PROXY_IPS`, `VIBE_HEIMNETZE`, `VIBE_HEIMNETZ_OHNE_KOPPELN` | access from outside, see Safety |
+| `VIBE_OIDC_ISSUER`, `VIBE_OIDC_CLIENT_ID`, `VIBE_OIDC_ALLOWED` | signing in with your own login, see Safety |
 | `VIBE_LANG`, `BOARD_OWNER_NAME`, `BOARD_SHIP_TO` | language, name and country, if you prefer them here |
 | `VIBEMILL_NAS_NAME` | what the shared folder is called on your other computers (`\\server\files`), so that paths in notes can be opened there |
 | `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` | instead of signing in on the page; or as files `/geheim/anthropic_api_key`, `/geheim/claude_code_oauth_token` in a folder mounted read-only |

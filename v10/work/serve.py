@@ -106,6 +106,7 @@ import werkstatt_vorrang; werkstatt_vorrang.einrichten()          # Whose calcul
 import project_http
 import projects
 import approvals
+import werkstatt_oidc as OIDC          # a device pairs itself by signing in with the home's own login (VIBE_OIDC_*)
 import compute          # (11 Dec) Settings > Compute: this computer or the owner's own servers, and the stress runs on them
 import codewatch, signal          # (12 Dec) the code under this server and under the console (CodeWatch, RESTART)
 import page_sources          # (13 Dec) the page sources as this server started: served while its own code is stale, so its pages always match its code
@@ -1076,6 +1077,8 @@ NOT_PAIRED = ('<h1>Not paired</h1><p>This device is not paired with the work das
               '<button class="b" type="submit">PAIR THIS DEVICE</button></form><p><small>Pair it from the Mac: scan the code on its Projects page.</small></p>')
 FREMD = ('<h1>vibeFab</h1><p>Dieses Gerät kenne ich noch nicht.</p><p>Öffne vibeFab einmal zu Hause im WLAN. Danach geht es auch unterwegs.</p>'
          '<a class="b" href="/">Nochmal versuchen</a>')
+OIDC_NEIN = ('<h1>vibeFab</h1><p>Die Anmeldung hat dieses Gerät nicht hereingelassen.</p><p>Melde dich mit einem Konto an, das vibeFab nutzen darf.</p>'
+             '<a class="b" href="/">Nochmal versuchen</a>')
 WRONG_CODE = '<p class="e" role="alert">That code is not valid: it was used already, has expired (30 minutes) or is mistyped.</p>'
 NOT_VALID = ('<h1>Link not valid</h1><p>This pairing link was used already, has expired (30 minutes) or is mistyped.</p>'
              '<p><small>Scan the new code on the Mac’s Projects page, or make one with python3 v10/work/log.py pair.</small></p>')
@@ -1179,6 +1182,37 @@ class Handler(BaseHTTPRequestHandler):
         if not lan or urlparse(weiter).path == '/heim': return None
         return 'http://%s:%d/heim?weiter=%s' % (lan, self.server.server_address[1], quote(weiter, safe=''))
 
+    def _oidc_weg(self):
+        """Where a page opened through the https name, on a device not paired, goes when the home's own login is set up (werkstatt_oidc): to that
+        login, to sign in (only for a browser's page load, never a fetch or the API; not again right after a sign-in, so never a loop) -> (its address,
+        the cookie that binds the sign-in to this browser). None: not applicable here, or the login cannot be reached (then the way in at home stays)"""
+        if not (SERVER_MODE and PUBLIC_HOST and self._lan() and self.command == 'GET' and self._proxied() and OIDC.an(PUBLIC_HOST)): return None
+        mode = self.headers.get('Sec-Fetch-Mode'); dest = self.headers.get('Sec-Fetch-Dest')
+        if not (mode == 'navigate' or (mode is None and 'text/html' in (self.headers.get('Accept') or ''))) or dest not in (None, 'document', 'empty'): return None
+        if urlparse(self.headers.get('Referer') or '').path in (OIDC.RUECKWEG, '/heim'): return None
+        weiter = self.path if HOME_PATH_RE.match(self.path or '') and urlparse(self.path).path != OIDC.RUECKWEG else '/'
+        try: return OIDC.anfang(PUBLIC_HOST, weiter)
+        except OIDC.Abgelehnt as e:
+            print('oidc: %s' % e, flush=True); return None
+
+    def _oidc_zurueck(self, u):
+        """GET /oidc/callback: the home's own login sends the browser back here after signing in; a user in VIBE_OIDC_ALLOWED gets this browser paired
+        as /heim would, and the page it asked for opens. Anything else: the page that says it did not work (why: in the log)"""
+        if not (SERVER_MODE and PUBLIC_HOST and self._lan() and self._proxied() and OIDC.an(PUBLIC_HOST)): return self._tiny(403, 'vibeFab', FREMD)
+        ip = self._peer()
+        if TRIES.blocked(ip): return self._tiny(429, 'Too many tries', TOO_MANY)
+        keks = next((v.strip() for k, _, v in (c.strip().partition('=') for c in (self.headers.get('Cookie') or '').split(';')) if k == OIDC.KEKS), '')
+        try: name, weiter = OIDC.ende(PUBLIC_HOST, parse_qs(u.query), keks)
+        except OIDC.Abgelehnt as e:
+            TRIES.fail(ip); print('oidc: %s (%s)' % (e, ip), flush=True)
+            return self._tiny(403, 'vibeFab', OIDC_NEIN)
+        if not HOME_PATH_RE.match(weiter or '') or urlparse(weiter).path in ('/heim', OIDC.RUECKWEG): weiter = '/'
+        dev, key = W.pair_redeem(W.pair_code(ttl=120)[0], device_name(self.headers.get('User-Agent')) + ' · ' + name, ip)
+        SEEN[dev['id']] = (time.time(), ip); SAVED[dev['id']] = time.time()
+        W.add_event('owner', 'pair', 'dashboard', 'paired %s (%s) by signing in' % (dev['name'], ip))
+        return self._tiny(200, 'Paired', PAIRED % hesc(dev['name']), '<meta http-equiv="refresh" content="0;url=%s">' % hesc(weiter),
+                          {'Set-Cookie': self._keks(key)})
+
     def _heim(self):
         """GET /heim: the home network's one hop to the https name. Straight to this listener from a home address (_heimnetz): issues a pairing code (one use, 2 minutes) and redirects to https://<name>/heim?code=…. There (through the proxy): that code pairs this browser as /pair would after its click, and the requested page opens. Anything else: the Not paired page"""
         q = parse_qs(urlparse(self.path).query); weiter = (q.get('weiter') or ['/'])[0]
@@ -1222,6 +1256,8 @@ class Handler(BaseHTTPRequestHandler):
     def _notpaired(self):
         """the Wi-Fi without a paired device's cookie (or with a wrong Host): no data, ever"""
         if urlparse(self.path).path.startswith('/api/'): return self._send(403, dict(error='not paired'), extra=TINY_H)
+        weg = self._oidc_weg()
+        if weg: return self._send(303, b'', extra={'Location': weg[0], 'Referrer-Policy': 'no-referrer', 'Set-Cookie': '%s=%s; Path=/oidc; Max-Age=%d; HttpOnly; Secure; SameSite=Lax' % (OIDC.KEKS, weg[1], OIDC.DAUER)})          # Anywhere: sign in
         weg = self._heimweg()
         if weg: return self._send(303, b'', extra={'Location': weg, 'Referrer-Policy': 'no-referrer'})          # At home, no code to type
         if not SERVER_MODE: return self._tiny(403, 'Not paired', NOT_PAIRED % '')
@@ -1334,6 +1370,7 @@ class Handler(BaseHTTPRequestHandler):
         if project_http.matches(path): return project_http.dispatch(self, urlparse(self.path), TOKEN, LANW)
         if path == '/pair': return self._pair(False)
         if path == '/heim': return self._heim()
+        if path == OIDC.RUECKWEG: return self._oidc_zurueck(u)
         if not self._device(): return self._notpaired()
         try:
             if path in ('/', '/index.html'):
