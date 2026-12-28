@@ -25,6 +25,11 @@ ist('keine Versionen, nichts', W.bisher(dict(versionen=[])), [])
 ist('alle Änderungen, älteste zuerst, ohne leere', W.bisher(dict(versionen=[v(1, ''), v(2, 'quer'), v(3, ' '), v(4, 'kleiner')])), ['quer', 'kleiner'])
 ist('ab dem letzten Neubeginn', W.bisher(dict(versionen=[v(1, 'alt'), v(2, 'von vorn: ein Ständer', neu=True), v(3, 'quer')])), ['von vorn: ein Ständer', 'quer'])
 ist('die letzten zwölf', W.bisher(dict(versionen=[v(i, 'w%d' % i) for i in range(20)])), ['w%d' % i for i in range(8, 20)])
+z = [v(1, 'erst'), v(2, 'quer'), v(3, 'aus Glas'), v(4, 'viel größer')]
+ist('zurück zu einer alten Version: was dazwischen lag, ist verworfen', W.bisher(dict(versionen=[*z, v(5, 'Zurück zu v2', zurueck=2), v(6, 'flacher')])), ['erst', 'quer', 'flacher'])
+ist('auch ohne den Vermerk von heute, und zweimal hintereinander', W.bisher(dict(versionen=[*z, v(5, 'Zurück zu v3'), v(6, 'blau'), v(7, 'Zurück zu v5'), v(8, 'rot')])), ['erst', 'quer', 'aus Glas', 'rot'])
+ist('zurück hinter einen Neubeginn', W.bisher(dict(versionen=[v(1, 'alt'), v(2, 'quer'), v(3, 'von vorn', neu=True), v(4, 'Zurück zu v2', zurueck=2), v(5, 'dünner')])), ['alt', 'quer', 'dünner'])
+ist('die alte Version gibt es nicht mehr', W.bisher(dict(versionen=[v(30, 'Zurück zu v2', zurueck=2), v(31, 'dünner')])), ['dünner'])
 ist('und im Text', W.bisher_text(dict(versionen=[v(1, 'quer\nund flach')])).splitlines()[-1], '- quer / und flach')
 ist('ohne Änderungen kein Text', W.bisher_text(dict(versionen=[v(1, '')])), '')
 
@@ -50,6 +55,12 @@ ist('die Skizze kennt die früheren Änderungen', all(w in gezeichnet[-1] for w 
 S.los(pid, 'Noch schmaler')
 time.sleep(.5)
 ist('auch die Skizze gleich beim Wunsch', 'Noch schmaler' in gezeichnet[-1] and 'WAS ER VORHER SCHON GEÄNDERT HAT' in gezeichnet[-1] and 'Ich will ihn quer' in gezeichnet[-1])
+
+# ---- gone back: what was thrown away stays away
+W.zurueck(pid, 2)
+W._einmal(pid, 'Mit Kabelschlitz', [], False)
+time.sleep(.5)
+ist('nach dem Zurückgehen gilt das Verworfene nicht mehr', ('Ich will ihn quer' in gefragt[-1], 'Und viel flacher' in gefragt[-1], 'Mit Kabelschlitz' in gefragt[-1]), (True, False, True))
 
 # ---- begun anew: what came before no longer holds
 W._einmal(pid, 'Doch lieber ein Halter für die Wand', [], True)

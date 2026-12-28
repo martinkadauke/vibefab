@@ -67,6 +67,15 @@ def an(public_host):
     return bool(public_host and aussteller and kunde and wer and _sicher(aussteller) and _geheimnis())
 
 
+class _Geradeaus(urllib.request.HTTPRedirectHandler):
+    """no redirects: the request carries the client's secret or a user's token, and those go to the address the login has named and nowhere else"""
+    def redirect_request(self, *a, **k):
+        return None
+
+
+_OEFFNER = urllib.request.build_opener(_Geradeaus)
+
+
 def _holen(adresse, daten=None, kopf=None):
     """JSON from the login: GET, or POST of a form; https only (_sicher); at most 1 MB, 10 s"""
     if not _sicher(adresse):
@@ -74,7 +83,7 @@ def _holen(adresse, daten=None, kopf=None):
     anfrage = urllib.request.Request(adresse, data=urllib.parse.urlencode(daten).encode() if daten is not None else None,
                                      headers=dict({'Accept': 'application/json', 'User-Agent': 'vibeFab'}, **(kopf or {})))
     try:
-        with urllib.request.urlopen(anfrage, timeout=10) as a:
+        with _OEFFNER.open(anfrage, timeout=10) as a:
             roh = a.read(1 << 20)
     except urllib.error.HTTPError as e:
         raise Abgelehnt('%s answered %d' % (urllib.parse.urlparse(adresse).path, e.code))
@@ -140,7 +149,7 @@ def _inhalt(jwt):
 def darf(angaben, wer):
     """is the user one of VIBE_OIDC_ALLOWED? Names: the e-mail address (unless the login says it is not verified), the user name, the subject"""
     namen = {str(angaben.get('preferred_username') or '').lower(), str(angaben.get('sub') or '')}
-    if angaben.get('email') and angaben.get('email_verified') is not False:
+    if angaben.get('email') and str(angaben.get('email_verified')).lower() != 'false':          # (some logins send it as a word)
         namen.add(str(angaben['email']).lower())
     gruppen = angaben.get('groups') if isinstance(angaben.get('groups'), list) else []
     namen.discard('')

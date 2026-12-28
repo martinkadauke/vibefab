@@ -7,6 +7,7 @@ Kept in plan.json of the project (werkstatt_ablage). All files, links and pictur
 import base64
 import json
 import os
+import re
 import subprocess
 import tempfile
 import threading
@@ -341,14 +342,27 @@ def ablegen(pid, plan, wunsch='', dateien=(), seit=0, von=None, dauer=0, neu=Fal
     return n
 
 
+def _linie(alle):
+    """the versions the newest one really came from, oldest first, back to where it was begun anew. Whoever went back to an older version has thrown away what lay between: those changes must not come back"""
+    out, i, wo = [], len(alle) - 1, {v['n']: i for i, v in enumerate(alle)}
+    while i >= 0:
+        m = re.fullmatch(r'Zurück zu v(\d+)', str(alle[i].get('wunsch') or ''))          # (written before it was marked)
+        n = alle[i].get('zurueck') or (int(m[1]) if m else None)
+        if n is not None:
+            j = wo.get(n, -1)
+            i = j if j < i else -1
+            continue
+        out.append(alle[i])
+        if alle[i].get('neu'):
+            break
+        i -= 1
+    return out[::-1]
+
+
 def bisher(d, hoch=12):
     """the user's changes since the plan was last begun anew, oldest first. Each one still holds where a later one says nothing else: a fresh Claude
     reads only what it is given, and the plan alone did not keep them (in one project, landscape was asked for in the third version and lost by the sixth)"""
-    vs = list(d.get('versionen') or [])
-    for i in range(len(vs) - 1, -1, -1):
-        if vs[i].get('neu'):
-            vs = vs[i:]
-            break
+    vs = _linie(d.get('versionen') or [])
     return [str(v.get('wunsch') or '').strip()[:700] for v in vs if str(v.get('wunsch') or '').strip()][-hoch:]
 
 
@@ -676,7 +690,7 @@ def zurueck(pid, n):
         alt = next((v for v in d['versionen'] if v['n'] == int(n)), None)
         if not alt:
             raise ValueError('Diese Version gibt es nicht.')
-        d['versionen'].append(dict(alt, n=d['versionen'][-1]['n'] + 1, t=round(time.time()), wunsch='Zurück zu v%d' % alt['n'], dateien=[]))
+        d['versionen'].append(dict(alt, n=d['versionen'][-1]['n'] + 1, t=round(time.time()), wunsch='Zurück zu v%d' % alt['n'], zurueck=alt['n'], dateien=[]))
         d.pop('fehler', None)
         _save(pid, d)
     return state(pid)

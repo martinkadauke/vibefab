@@ -36,7 +36,7 @@ def b64(d):
 class Login:
     """the stand-in: discovery, a code for what /authorize was asked, the token endpoint, userinfo; what the next token says can be changed"""
     def __init__(self):
-        self.codes, self.anders, self.info = {}, {}, {}
+        self.codes, self.anders, self.info, self.woanders = {}, {}, {}, False
         login = self
 
         class H(BaseHTTPRequestHandler):
@@ -56,6 +56,8 @@ class Login:
 
             def do_POST(self):
                 f = parse_qs(self.rfile.read(int(self.headers['Content-Length'])).decode())
+                if login.woanders:          # (a login that sends the secret on to somebody else)
+                    self.send_response(302); self.send_header('Location', login.iss + '/fremd'); self.send_header('Content-Length', '0'); self.end_headers(); return
                 if self.headers.get('Authorization') != 'Basic ' + base64.b64encode(('%s:%s' % (KUNDE, GEHEIM)).encode()).decode(): return self.antwort(401, dict(error='invalid_client'))
                 c = login.codes.pop(f.get('code', [''])[0], None)
                 if not c or f.get('redirect_uri') != [ZURUECK] or f.get('grant_type') != ['authorization_code']: return self.antwort(400, dict(error='invalid_grant'))
@@ -132,10 +134,12 @@ if __name__ == '__main__':
     frage, keks, _ = runde(); assert '401' in abgelehnt(O.ende, HOST, frage, keks)
     Path(os.environ['VIBE_GEHEIM'], 'oidc_client_secret').write_text(GEHEIM)
 
+    L.woanders = True; frage, keks, _ = runde(); assert '302' in abgelehnt(O.ende, HOST, frage, keks), 'the secret is not carried on'; L.woanders = False
+
     # who may: e-mail (not when the login says it is not verified), user name, group; nothing else
     a = dict(sub='u-1', preferred_username='anna', email='Anna@Example.org', groups=['werkstatt'])
     assert O.darf(a, ['anna@example.org']) and O.darf(a, ['ANNA']) and O.darf(a, ['group:werkstatt']) and O.darf(a, ['u-1'])
-    assert not O.darf(a, ['group:Werkstatt']) and not O.darf(a, ['bob', 'group:gast']) and not O.darf(dict(a, email_verified=False), ['anna@example.org'])
+    assert not O.darf(a, ['group:Werkstatt']) and not O.darf(a, ['bob', 'group:gast']) and not O.darf(dict(a, email_verified=False), ['anna@example.org']) and not O.darf(dict(a, email_verified='false'), ['anna@example.org']) and O.darf(dict(a, email_verified='true'), ['anna@example.org'])
     assert not O.darf(dict(sub='', preferred_username=''), ['']) and not O.darf(dict(groups='werkstatt'), ['group:werkstatt'])
 
     # the server: only a page load through the https name, on a device not paired, is sent to sign in
