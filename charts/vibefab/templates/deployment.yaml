@@ -42,10 +42,12 @@ spec:
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if $secret }}
       initContainers:
-        # Claude's keys as files of puid:pgid in /geheim (memory only, mode 400), the way docker/start.sh reads them
-        - name: keys
+        # What docker/start.sh expects to find, made as root before it starts:
+        # - /mnt/documents belongs to puid:pgid. A new volume belongs to root, and start.sh gives only /data away (with Docker,
+        #   ./files is already yours). Only its top folder, and only when it is not already theirs: a network share may refuse.
+        # - Claude's keys as files of puid:pgid in /geheim (memory only, mode 400), the way start.sh reads them.
+        - name: prepare
           image: {{ include "vibefab.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
@@ -53,20 +55,27 @@ spec:
             - -c
             - |
               set -eu
+              owner={{ .Values.puid }}:{{ .Values.pgid }}
+              [ "$(stat -c %u:%g /mnt/documents)" = "$owner" ] || chown "$owner" /mnt/documents || echo "/mnt/documents could not be given to $owner" >&2
+              {{- if $secret }}
               install -d -m 700 -o {{ .Values.puid }} -g {{ .Values.pgid }} /geheim
               for f in /run/vibefab-claude/*; do
                 [ -f "$f" ] || continue
                 install -m 400 -o {{ .Values.puid }} -g {{ .Values.pgid }} "$f" "/geheim/${f##*/}"
               done
+              {{- end }}
           securityContext:
             runAsUser: 0
           volumeMounts:
+            - name: files
+              mountPath: /mnt/documents
+            {{- if $secret }}
             - name: claude
               mountPath: /run/vibefab-claude
               readOnly: true
             - name: geheim
               mountPath: /geheim
-      {{- end }}
+            {{- end }}
       containers:
         - name: vibefab
           image: {{ include "vibefab.image" . }}
