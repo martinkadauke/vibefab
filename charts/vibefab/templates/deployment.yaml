@@ -46,6 +46,7 @@ spec:
         # What docker/start.sh expects to find, made as root before it starts:
         # - /mnt/documents belongs to puid:pgid. A new volume belongs to root, and start.sh gives only /data away (with Docker,
         #   ./files is already yours). Only its top folder, and only when it is not already theirs: a network share may refuse.
+        #   A new volume with nothing but lost+found gets its Projects folder.
         # - Claude's keys as files of puid:pgid in /geheim (memory only, mode 400), the way start.sh reads them.
         - name: prepare
           image: {{ include "vibefab.image" . }}
@@ -57,6 +58,8 @@ spec:
               set -eu
               owner={{ .Values.puid }}:{{ .Values.pgid }}
               [ "$(stat -c %u:%g /mnt/documents)" = "$owner" ] || chown "$owner" /mnt/documents || echo "/mnt/documents could not be given to $owner" >&2
+              # vibeFab makes its first folder only in an empty share (werkstatt_ablage.nas_da); a new ext4 volume holds lost+found
+              if [ "$(ls -A /mnt/documents)" = "lost+found" ]; then install -d -o {{ .Values.puid }} -g {{ .Values.pgid }} /mnt/documents/Projects; fi
               {{- if $secret }}
               install -d -m 700 -o {{ .Values.puid }} -g {{ .Values.pgid }} /geheim
               for f in /run/vibefab-claude/*; do
