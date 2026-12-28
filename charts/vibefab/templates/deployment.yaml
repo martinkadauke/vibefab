@@ -1,4 +1,4 @@
-{{- $secret := include "vibefab.claudeSecret" . -}}
+{{- $secret := include "vibefab.keysSecret" . -}}
 {{- $publicHost := include "vibefab.publicHost" . -}}
 apiVersion: apps/v1
 kind: Deployment
@@ -19,8 +19,8 @@ spec:
       labels:
         {{- include "vibefab.selectorLabels" . | nindent 8 }}
       annotations:
-        {{- if and $secret (not .Values.claude.existingSecret) }}
-        checksum/claude: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- if and $secret (not .Values.keys.existingSecret) }}
+        checksum/keys: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
         {{- end }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
@@ -47,7 +47,7 @@ spec:
         # - /mnt/documents belongs to puid:pgid. A new volume belongs to root, and start.sh gives only /data away (with Docker,
         #   ./files is already yours). Only its top folder, and only when it is not already theirs: a network share may refuse.
         #   A new volume with nothing but lost+found gets its Projects folder.
-        # - Claude's keys as files of puid:pgid in /geheim (memory only, mode 400), the way start.sh reads them.
+        # - The keys as files of puid:pgid in /geheim (memory only, mode 400), the way start.sh reads them.
         - name: prepare
           image: {{ include "vibefab.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
@@ -62,7 +62,7 @@ spec:
               if [ "$(ls -A /mnt/documents)" = "lost+found" ]; then install -d -o {{ .Values.puid }} -g {{ .Values.pgid }} /mnt/documents/Projects; fi
               {{- if $secret }}
               install -d -m 700 -o {{ .Values.puid }} -g {{ .Values.pgid }} /geheim
-              for f in /run/vibefab-claude/*; do
+              for f in /run/vibefab-keys/*; do
                 [ -f "$f" ] || continue
                 install -m 400 -o {{ .Values.puid }} -g {{ .Values.pgid }} "$f" "/geheim/${f##*/}"
               done
@@ -73,8 +73,8 @@ spec:
             - name: files
               mountPath: /mnt/documents
             {{- if $secret }}
-            - name: claude
-              mountPath: /run/vibefab-claude
+            - name: keys
+              mountPath: /run/vibefab-keys
               readOnly: true
             - name: geheim
               mountPath: /geheim
@@ -185,7 +185,7 @@ spec:
             medium: Memory
             sizeLimit: {{ .Values.shmSize }}
         {{- if $secret }}
-        - name: claude
+        - name: keys
           secret:
             secretName: {{ $secret }}
             defaultMode: 0400

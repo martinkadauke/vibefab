@@ -30,12 +30,12 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- printf "%s:%s" (required "image.repository is required: build the image yourself (charts/vibefab/README.md)" .Values.image.repository) (toString .Values.image.tag) -}}
 {{- end -}}
 
-{{/* the Secret with Claude's keys: one of yours, one of this chart, or none */}}
-{{- define "vibefab.claudeSecret" -}}
-{{- if .Values.claude.existingSecret -}}
-{{- .Values.claude.existingSecret -}}
-{{- else if or .Values.claude.apiKey .Values.claude.oauthToken -}}
-{{- printf "%s-claude" (include "vibefab.fullname" .) -}}
+{{/* the Secret with the keys for /geheim: one of yours, one of this chart, or none */}}
+{{- define "vibefab.keysSecret" -}}
+{{- if .Values.keys.existingSecret -}}
+{{- .Values.keys.existingSecret -}}
+{{- else if or .Values.keys.anthropicApiKey .Values.keys.claudeCodeOauthToken -}}
+{{- printf "%s-keys" (include "vibefab.fullname" .) -}}
 {{- end -}}
 {{- end -}}
 

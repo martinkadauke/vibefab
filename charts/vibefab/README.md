@@ -42,10 +42,10 @@ itself; for ingress-nginx set `nginx.ingress.kubernetes.io/proxy-buffering: "off
 **Set `homeNetworks`.** vibeFab counts every private address as home by default, 10.0.0.0/8 too, and in most clusters that
 holds every pod.
 
-## Claude
+## Keys
 
-Sign in on the page, or give the keys to the chart: `claude.existingSecret` names a Secret with `anthropic_api_key` or
-`claude_code_oauth_token`. They reach the container as files in `/geheim`, as docker/start.sh expects, readable by vibeFab only.
+Sign in on the page, or give the keys to the chart: `keys.existingSecret` names a Secret, and each of its keys becomes a file of
+that name in `/geheim`, as docker/start.sh expects (`anthropic_api_key`, `claude_code_oauth_token`), readable by vibeFab only.
 
 ## Machines
 

@@ -41,12 +41,13 @@ lanAddress: ""
 # only those on the node's own network. Without it, machines are entered by their address.
 hostNetwork: false
 
-# Claude: an API key, or the token of a subscription (claude setup-token). Both can be left empty: then you sign in on the page.
-# The keys go into the container as files in /geheim, readable by vibeFab only, never by its sealed box.
-claude:
-  existingSecret: ""          # a Secret with the keys anthropic_api_key and/or claude_code_oauth_token
-  apiKey: ""
-  oauthToken: ""
+# Keys, as files in /geheim: readable by vibeFab only, never by its sealed box. All can be left empty: then you sign in to Claude on the page.
+keys:
+  # a Secret of yours: each of its keys becomes a file of that name in /geheim, for example anthropic_api_key, claude_code_oauth_token
+  existingSecret: ""
+  # or, for Claude only: an API key, or the token of a subscription (claude setup-token)
+  anthropicApiKey: ""
+  claudeCodeOauthToken: ""
 
 extraEnv: []
 
