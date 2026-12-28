@@ -1,0 +1,13 @@
+apiVersion: v2
+name: vibefab
+description: vibeFab on Kubernetes. Your workshop, run by you and an AI agent.
+type: application
+version: 0.1.0
+home: https://github.com/martinkadauke/vibefab
+sources:
+  - https://github.com/martinkadauke/vibefab
+keywords:
+  - cad
+  - 3d-printing
+  - cnc
+  - workshop

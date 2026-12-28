@@ -44,6 +44,8 @@ The first build takes 15 to 40 minutes: it fetches Bambu Studio, Blender, the CA
 
 **On Linux** look up your user with `id` and put its numbers behind `PUID` and `PGID` in [docker-compose.yml](docker-compose.yml): the files in `./files` belong to it then. A network share can take the place of `./files`.
 
+**On Kubernetes:** a Helm chart in [charts/vibefab](charts/vibefab/README.md).
+
 Smaller: `docker compose build --build-arg MIT_BLENDER=0 --build-arg MIT_BAMBU=0` leaves out Blender (no photos) and Bambu Studio (no slicing).
 
 ## The first start

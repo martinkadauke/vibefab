@@ -1,0 +1,23 @@
+{{- range $key, $p := dict "data" .Values.persistence.data "files" .Values.persistence.files }}
+{{- if and $p.enabled (not $p.existingClaim) }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "vibefab.fullname" $ }}-{{ $key }}
+  labels:
+    {{- include "vibefab.labels" $ | nindent 4 }}
+  annotations:
+    # (your projects and files stay when the release is uninstalled)
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - {{ $p.accessMode }}
+  {{- with $p.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $p.size }}
+{{- end }}
+{{- end }}
